@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寻迹小车 · 图形化编程实验室</title>
+<style>
+:root{
+  --bg1:#eaf5ff; --bg2:#d3e8ff; --panel:rgba(255,255,255,.94); --panel2:#f3f9ff;
+  --line:#c3dcf7; --text:#173a5e; --muted:#6b93bb; --accent:#2f8be0; --deep:#1565c0;
+  --cyan:#00c2d9; --glow:rgba(47,139,224,.32); --gold:#ffb52e; --danger:#e74c3c;
+  --motion:#4a90d9; --looks:#a55eea; --sound:#e85a9a; --control:#f5a623; --sensing:#00b894;
+  --shadow:0 8px 26px rgba(31,94,168,.13);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text);
+  background:
+    linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px) 0 0/26px 26px,
+    linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px) 0 0/26px 26px,
+    linear-gradient(135deg,var(--bg1),var(--bg2));
+  overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer}
+#app{height:100vh;display:flex;flex-direction:column}
+
+/* ---------- 顶部导航 ---------- */
+.topbar{
+  height:60px;flex:none;display:flex;align-items:center;gap:18px;padding:0 20px;
+  background:linear-gradient(90deg,rgba(255,255,255,.96),rgba(235,246,255,.92));
+  border-bottom:1px solid var(--line);box-shadow:0 2px 14px rgba(31,94,168,.08);z-index:20;
+}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.5px;color:var(--deep)}
+.logo-icon{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,var(--cyan),var(--accent));
+  display:grid;place-items:center;box-shadow:0 4px 14px var(--glow);color:#fff;font-size:19px;
+}
+.logo small{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:2px}
+.view-tabs{display:flex;gap:6px;background:#e3f0ff;padding:5px;border-radius:14px;margin-left:10px}
+.view-tabs button{
+  border:0;background:transparent;padding:8px 20px;border-radius:10px;font-weight:700;font-size:14px;
+  color:var(--muted);transition:.2s;
+}
+.view-tabs button.active{background:#fff;color:var(--deep);box-shadow:0 3px 10px rgba(31,94,168,.16)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
+.topbar-right select,.topbar-right input[type=range]{accent-color:var(--accent)}
+.topbar-right select{
+  border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 10px;color:var(--text);font-weight:600;outline:none;
+}
+.chip{background:#e6f3ff;border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-weight:700;color:var(--deep)}
+
+/* ---------- 视图切换 ---------- */
+.view{display:none;flex:1;min-height:0}
+.view.active{display:flex}
+
+/* ---------- 编程视图 ---------- */
+.editor-layout{display:flex;gap:12px;padding:12px;flex:1;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0}
+.panel-head{
+  padding:11px 14px;border-bottom:1px solid var(--line);font-weight:800;font-size:14px;
+  display:flex;align-items:center;gap:8px;color:var(--deep);flex:none;
+}
+.panel-head .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+
+/* 左侧积木面板 */
+.palette{width:232px;flex:none}
+.cat-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:10px;flex:none}
+.cat-tabs button{
+  border:1px solid var(--line);background:#f7fbff;border-radius:9px;padding:6px 9px;font-size:12px;font-weight:700;color:var(--muted);
+  display:flex;align-items:center;gap:5px;transition:.15s;
+}
+.cat-tabs button .cdot{width:9px;height:9px;border-radius:50%}
+.cat-tabs button.active{color:#fff;border-color:transparent;box-shadow:0 4px 12px var(--glow)}
+.palette-blocks{padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1}
+.palette-tip{font-size:11px;color:var(--muted);text-align:center;padding:6px 0 2px}
+
+/* 积木外观 */
+.block{
+  position:relative;border-radius:9px;padding:9px 11px;color:#fff;font-weight:700;font-size:13px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px;box-shadow:0 3px 0 rgba(0,0,0,.13),0 5px 12px rgba(31,94,168,.18);
+  user-select:none;transition:transform .12s,box-shadow .12s;
+}
+.block::before{
+  content:"";position:absolute;top:4px;left:12px;width:22px;height:6px;border-radius:4px 4px 0 0;
+  background:rgba(255,255,255,.45);
+}
+.block.palette-item{cursor:grab}
+.block.palette-item:active{cursor:grabbing}
+.block .ico{font-size:15px;margin-right:2px}
+.block .lbl{margin-right:2px}
+.block .param{
+  background:rgba(255,255,255,.92);color:var(--text);border:0;border-radius:6px;
+  padding:3px 6px;font-size:12px;font-weight:800;outline:none;width:44px;
+}
+input.param{width:44px}
+select.param{cursor:pointer;width:auto;min-width:54px;max-width:90px}
+.block .unit{font-size:11px;opacity:.9}
+.block.executing{transform:scale(1.03);box-shadow:0 0 0 3px #fff,0 0 20px 6px var(--glow),0 5px 12px rgba(31,94,168,.2);z-index:5}
+.block .del{
+  margin-left:auto;background:rgba(255,255,255,.25);border:0;color:#fff;border-radius:6px;
+  width:20px;height:20px;line-height:18px;font-size:14px;font-weight:900;
+}
+.block .del:hover{background:rgba(255,255,255,.5);color:#c0392b}
+.block.c-motion{background:linear-gradient(135deg,#5fa4e8,var(--motion))}
+.block.c-looks{background:linear-gradient(135deg,#b579ef,var(--looks))}
+.block.c-sound{background:linear-gradient(135deg,#f077ae,var(--sound))}
+.block.c-control{background:linear-gradient(135deg,#ffb943,var(--control))}
+.block.c-sensing{background:linear-gradient(135deg,#2fd2ae,var(--sensing))}
+
+/* 中间工作区 */
+.workspace{flex:1;min-width:0}
+.ws-toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.ws-toolbar .title{font-weight:800;color:var(--deep);margin-right:auto;display:flex;align-items:center;gap:7px}
+.tiny-btn{
+  border:1px solid var(--line);background:#f7fbff;color:var(--deep);border-radius:8px;
+  padding:6px 11px;font-size:12px;font-weight:700;transition:.15s;
+}
+.tiny-btn:hover{background:#e6f3ff;border-color:var(--accent)}
+.tiny-btn.danger:hover{background:#fdecea;border-color:var(--danger);color:var(--danger)}
+.program-area{flex:1;overflow-y:auto;padding:14px 16px 60px;background:
+  radial-gradient(circle at 1px 1px,rgba(47,139,224,.12) 1px,transparent 0) 0 0/22px 22px;}
+.container{min-height:56px;border-radius:12px}
+.container.root{min-height:100%}
+.container.child{
+  margin:8px 0 4px 14px;padding:8px 10px 10px 16px;border-left:4px solid rgba(255,255,255,.85);
+  background:rgba(255,255,255,.18);border-radius:0 10px 10px 0;min-height:44px;
+}
+.drop-slot{height:10px;border-radius:6px;transition:.15s;position:relative}
+.drop-slot::after{
+  content:"";position:absolute;left:0;right:0;top:3px;height:4px;border-radius:4px;
+  background:transparent;transition:.15s;
+}
+.drop-slot.dragover::after{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.empty-hint{
+  color:var(--muted);font-size:13px;text-align:center;padding:30px 10px;line-height:1.9;
+  border:2px dashed var(--line);border-radius:12px;margin-top:10px;
+}
+.empty-hint b{color:var(--deep)}
+.child-empty{color:rgba(255,255,255,.75);font-size:11px;padding:6px 4px}
+.branch-label{font-size:11px;font-weight:800;color:#5b7288;margin:2px 0 3px 14px;letter-spacing:.3px}
+.program-item{display:block;margin-bottom:3px}
+
+/* 右侧 */
+.editor-right{width:316px;flex:none;gap:12px}
+.mini-map-wrap{flex:none}
+.mini-canvas-box{padding:12px;display:grid;place-items:center}
+#miniMap{width:100%;max-width:290px;border-radius:10px;border:1px solid var(--line);box-shadow:inset 0 0 20px rgba(47,139,224,.12)}
+.save-panel{padding:14px;flex:1;display:flex;flex-direction:column;gap:12px}
+.save-btn{
+  border:0;border-radius:12px;padding:14px;color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;
+  background:linear-gradient(135deg,var(--cyan),var(--accent));box-shadow:0 6px 18px var(--glow);transition:.2s;
+}
+.save-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px var(--glow)}
+.save-btn:active{transform:translateY(0)}
+.ghost-btn{
+  border:1px solid var(--line);background:#f7fbff;border-radius:10px;padding:11px;color:var(--deep);font-weight:700;font-size:13px;
+}
+.ghost-btn:hover{background:#e6f3ff}
+.stat-row{display:flex;gap:8px}
+.stat-box{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center}
+.stat-box .v{font-size:18px;font-weight:900;color:var(--deep)}
+.stat-box .k{font-size:11px;color:var(--muted)}
+.save-note{font-size:11px;color:var(--muted);line-height:1.7;text-align:center}
+.diag-box{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.diag-box:empty{display:none}
+.diag-item{font-size:11.5px;line-height:1.6;padding:8px 10px;border-radius:9px;border-left:3px solid}
+.diag-item.warn{background:rgba(255,165,0,.09);border-color:#f5a623;color:#8a5a00}
+.diag-item.tip{background:rgba(0,160,230,.08);border-color:#00a0e6;color:#0a5b86}
+.diag-item.ok{background:rgba(0,180,120,.09);border-color:#00b478;color:#0a6b48}
+.diag-item b{display:block;margin-bottom:2px;font-size:12px}
+
+/* ---------- 运行视图 ---------- */
+.runner-layout{display:flex;gap:12px;padding:12px;flex:1;min-height:0}
+.runner-main{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;gap:12px}
+.maze-panel{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:14px}
+#mazeCanvas{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(31,94,168,.18)}
+.hud{
+  position:absolute;top:22px;right:24px;display:flex;gap:9px;z-index:3;
+}
+.hud-card{
+  background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border:1px solid var(--line);
+  border-radius:12px;padding:8px 13px;min-width:78px;text-align:center;box-shadow:var(--shadow);
+}
+.hud-card .v{font-size:20px;font-weight:900;color:var(--deep);line-height:1.2}
+.hud-card .k{font-size:11px;color:var(--muted);font-weight:700}
+.hud-card.gold .v{color:#e89500}
+.hud-card.score .v{color:var(--cyan)}
+.runner-controls{display:flex;gap:10px;align-items:center;flex:none;flex-wrap:wrap}
+.run-btn{
+  border:0;border-radius:12px;padding:12px 30px;color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;
+  background:linear-gradient(135deg,#00c2d9,var(--accent));box-shadow:0 6px 18px var(--glow);transition:.2s;
+}
+.run-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px var(--glow)}
+.run-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.progress-wrap{flex:1;min-width:120px;height:10px;background:#e3f0ff;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.progress-bar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--accent));transition:width .2s;border-radius:8px}
+.speed-label{font-size:12px;color:var(--muted);font-weight:700}
+.auto-switch{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--deep);font-weight:700;cursor:pointer;background:#eaf4ff;border:1px solid var(--line);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.auto-switch input{accent-color:var(--accent);cursor:pointer;width:14px;height:14px}
+.auto-switch:hover{background:#dcecff}
+
+/* 右侧视角 */
+.runner-side{width:340px;flex:none;gap:12px}
+.view-panel{padding:12px;display:flex;flex-direction:column;gap:10px}
+.view-frame{
+  position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--accent);
+  box-shadow:0 0 0 4px rgba(47,139,224,.1),0 8px 24px rgba(31,94,168,.18),inset 0 0 30px rgba(0,0,0,.4);
+}
+#viewCanvas{display:block;width:100%;height:auto;background:#08182a}
+.crosshair{
+  position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;
+}
+.crosshair::before,.crosshair::after{content:"";position:absolute;background:rgba(0,225,255,.8);box-shadow:0 0 6px #00e1ff}
+.crosshair::before{left:50%;top:0;width:1px;height:100%;transform:translateX(-50%)}
+.crosshair::after{top:50%;left:0;height:1px;width:100%;transform:translateY(-50%)}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(0,225,255,.6),transparent);animation:scan 3s linear infinite;pointer-events:none}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.view-tag{
+  position:absolute;top:8px;left:8px;background:rgba(0,20,40,.7);color:#00e1ff;font-size:10px;font-weight:800;
+  padding:4px 8px;border-radius:6px;letter-spacing:1px;border:1px solid rgba(0,225,255,.4);
+}
+.sensor-list{display:flex;flex-direction:column;gap:6px}
+.sensor-row{
+  display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px;font-size:12px;
+}
+.sensor-row .dir{font-weight:900;color:var(--deep);width:34px}
+.sensor-row .obj{font-weight:800;flex:1}
+.sensor-row .dist{color:var(--muted);font-variant-numeric:tabular-nums}
+.obj-wall{color:var(--deep)} .obj-coin{color:#e89500} .obj-obstacle{color:var(--danger)} .obj-goal{color:#0aa06e} .obj-empty{color:var(--muted)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px;font-size:11px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.coin-ico{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6bd,#ffc93c 55%,#e8900c);border:1px solid #e89500;box-shadow:0 0 4px rgba(255,190,40,.7);position:relative}
+.legend i.coin-ico::after{content:'★';position:absolute;inset:0;font-size:8px;line-height:10px;text-align:center;color:#fff;text-shadow:0 0 1px #d48600}
+
+/* ---------- 弹窗 ---------- */
+.modal-mask{position:fixed;inset:0;background:rgba(12,40,72,.45);backdrop-filter:blur(4px);display:none;place-items:center;z-index:50}
+.modal-mask.show{display:grid}
+.modal{
+  width:min(440px,92vw);background:linear-gradient(160deg,#fff,var(--panel2));border:1px solid var(--line);
+  border-radius:20px;padding:28px;box-shadow:0 24px 70px rgba(12,40,72,.3);text-align:center;animation:pop .3s ease;
+}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modal .stars{font-size:38px;letter-spacing:6px;margin:6px 0}
+.modal h2{margin:6px 0;font-size:24px;color:var(--deep)}
+.modal p{color:var(--muted);font-size:13px;margin:6px 0 18px}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.result-grid .r{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 6px}
+.result-grid .r .v{font-size:21px;font-weight:900;color:var(--deep)}
+.result-grid .r .k{font-size:11px;color:var(--muted)}
+.modal-btns{display:flex;gap:10px;justify-content:center}
+.modal-btns button{border:0;border-radius:10px;padding:11px 22px;font-weight:800;font-size:13px;color:#fff}
+.modal-btns .primary{background:linear-gradient(135deg,var(--cyan),var(--accent))}
+.modal-btns .secondary{background:#e3f0ff;color:var(--deep)}
+/* 上榜输入区 */
+.score-submit{display:none;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:-6px 0 16px}
+.nickname-input{
+  flex:1;min-width:140px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+  font-size:13px;color:var(--text);outline:none;background:#fff;
+}
+.nickname-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.submit-btn{border:0;border-radius:9px;padding:9px 14px;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#ffb52e,#ff8a00);white-space:nowrap}
+.submit-btn:disabled{opacity:.5;cursor:default}
+.submit-msg{flex-basis:100%;font-size:12px;color:#0aa06e;min-height:14px;font-weight:700}
+/* 排行榜 */
+.board-modal{text-align:left;width:min(460px,92vw);max-height:82vh;overflow:auto}
+.board-modal h2{text-align:center}
+.board-modal>p{text-align:center}
+.board-mode{text-align:center;font-size:12px;margin:2px 0 8px;color:var(--muted);font-weight:700}
+.board-mode.cloud{color:#0aa06e}
+.board-mode.warn{color:#e89500}
+.board-filter{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-size:12px;color:var(--muted)}
+.board-filter select{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--deep);background:#fff;outline:none}
+.board-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 18px}
+.board-row{
+  display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;font-size:13px;
+}
+.board-row.top1{background:linear-gradient(135deg,#fff8e1,#fff);border-color:#ffd86b}
+.board-row.top2{background:linear-gradient(135deg,#f2f6fa,#fff)}
+.board-row.top3{background:linear-gradient(135deg,#fdf1e8,#fff)}
+.board-rank{
+  font-weight:900;font-size:13px;width:26px;height:26px;flex:none;
+  display:grid;place-items:center;border-radius:50%;
+  background:#e3f0ff;color:var(--muted);
+}
+.board-row.top1 .board-rank{background:linear-gradient(135deg,#ffd76b,#f5a623);color:#fff}
+.board-row.top2 .board-rank{background:linear-gradient(135deg,#cfd8e3,#9fb0c2);color:#fff}
+.board-row.top3 .board-rank{background:linear-gradient(135deg,#f0c39b,#d98e56);color:#fff}
+.board-name{flex:1;font-weight:800;color:var(--deep);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board-meta{font-size:11px;color:var(--muted)}
+.board-score{font-weight:900;color:var(--accent);font-size:15px;white-space:nowrap}
+.board-empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:13px}
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:rgba(16,52,88,.92);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:700;
+  z-index:60;transition:.25s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2)
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 新手引导 ---------- */
+.help-btn{
+  border:1px solid var(--line);background:linear-gradient(135deg,#e6f3ff,#fff);color:var(--deep);
+  border-radius:20px;padding:6px 12px;font-weight:800;font-size:12px;box-shadow:0 2px 8px var(--glow);white-space:nowrap;
+}
+.help-btn:hover{background:#e6f3ff}
+
+/* ---------- 编程页试运行调试 ---------- */
+.preview-bar{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.preview-btn{
+  border:1px solid var(--line);background:linear-gradient(135deg,#e6f3ff,#d9ecff);color:var(--deep);
+  border-radius:10px;padding:9px 12px;font-weight:800;font-size:13px;transition:.2s;width:100%;
+}
+.preview-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--glow)}
+.preview-btn.running{background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff;border-color:#e74c3c}
+.preview-stat{font-size:12px;color:var(--muted);display:flex;gap:12px;justify-content:center}
+.preview-stat b{color:var(--deep)}
+.preview-status{font-size:11px;color:var(--muted);text-align:center;min-height:15px}
+.preview-status.active{color:var(--accent);font-weight:700}
+.preview-status.ok{color:#0aa06e;font-weight:800}
+.preview-status.warn{color:var(--danger);font-weight:700}
+
+.tour-mask{position:fixed;inset:0;z-index:9990;display:none}
+.tour-mask.show{display:block}
+.tour-hole{
+  position:fixed;border:2px solid var(--cyan);border-radius:14px;pointer-events:none;
+  box-shadow:0 0 0 9999px rgba(10,36,66,.58),0 0 24px var(--cyan);
+  z-index:9991;transition:all .32s cubic-bezier(.4,0,.2,1);
+}
+.tour-pop{
+  position:fixed;z-index:9992;width:min(330px,86vw);
+  background:linear-gradient(160deg,#fff,var(--panel2));border:1px solid var(--line);
+  border-radius:16px;padding:15px 16px 13px;box-shadow:0 18px 54px rgba(8,32,60,.4);
+  transition:top .32s cubic-bezier(.4,0,.2,1),left .32s cubic-bezier(.4,0,.2,1);
+}
+.tour-pop .tour-step{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--accent)}
+.tour-pop h3{margin:6px 0 7px;font-size:16px;color:var(--deep)}
+.tour-pop p{margin:0;font-size:13px;line-height:1.75;color:var(--muted)}
+.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.tour-dots{display:flex;gap:5px;align-items:center}
+.tour-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:.2s}
+.tour-dots i.on{width:17px;border-radius:6px;background:var(--accent)}
+.tour-btns{display:flex;gap:6px;align-items:center}
+.tour-btns button{border:0;border-radius:8px;padding:7px 10px;font-weight:800;font-size:12px;transition:.2s;white-space:nowrap;flex:none}
+.tour-next{background:linear-gradient(135deg,var(--cyan),var(--accent));color:#fff}
+.tour-next:hover{filter:brightness(1.08)}
+.tour-prev{background:#e3f0ff;color:var(--deep)}
+.tour-skip{background:transparent;color:var(--muted)}
+.tour-skip:hover{color:var(--deep)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶部 -->
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path fill="#fff" d="M6.5 10.8 8 6.9a2 2 0 0 1 1.9-1.3h4.2a2 2 0 0 1 1.9 1.3l1.5 3.9Z"/>
+          <rect x="3" y="10.5" width="18" height="6" rx="1.6" fill="#fff"/>
+          <path fill="#2f8be0" d="M8.6 9.9 9.6 7.2h4.8l1 2.7Z"/>
+          <circle cx="7" cy="16.5" r="2" fill="#1565c0"/>
+          <circle cx="17" cy="16.5" r="2" fill="#1565c0"/>
+          <rect x="19.4" y="12" width="1.6" height="1.8" rx=".5" fill="#ffb52e"/>
+        </svg>
+      </div>
+      <div>寻迹小车<small>CODING LAB</small></div>
+    </div>
+    <nav class="view-tabs">
+      <button class="active" data-view="editor">◧ 编程实验室</button>
+      <button data-view="runner">▷ 赛道运行</button>
+    </nav>
+    <div class="topbar-right">
+      <button class="help-btn" id="boardBtn" title="查看积分排行榜">🏆 排行榜</button>
+      <button class="help-btn" id="helpBtn" title="重新打开新手引导">❔ 玩法引导</button>
+      <span class="chip">关卡 <span id="levelChip">1</span></span>
+      <select id="levelSelect" title="选择关卡">
+        <optgroup label="迷宫赛道">
+          <option value="0">关卡 1 · 初出茅庐</option>
+          <option value="1">关卡 2 · 曲径通幽</option>
+          <option value="2">关卡 3 · 迷雾深林</option>
+        </optgroup>
+        <optgroup label="城市交通">
+          <option value="3">城市 1 · 阳光街区</option>
+          <option value="4">城市 2 · 繁华大道</option>
+        </optgroup>
+        <option value="5">🎲 随机地图</option>
+      </select>
+      <button class="help-btn" id="randomBtn" title="换一张新的随机地图">🎲 换随机</button>
+      <span>速度</span>
+      <input type="range" id="speedRange" min="1" max="5" value="3" style="width:90px">
+    </div>
+  </header>
+
+  <!-- 编程视图 -->
+  <div id="editor-view" class="view active">
+    <div class="editor-layout">
+      <!-- 积木面板 -->
+      <aside class="panel palette">
+        <div class="panel-head"><span class="dot"></span>积木箱</div>
+        <div class="cat-tabs" id="catTabs"></div>
+        <div class="palette-blocks" id="paletteBlocks"></div>
+        <div class="palette-tip">点击或拖动积木到工作区 ↓</div>
+      </aside>
+
+      <!-- 工作区 -->
+      <section class="panel workspace">
+        <div class="ws-toolbar">
+          <div class="title">⌘ 程序工作区</div>
+          <button class="tiny-btn" id="demoBtn">✨ 载入示例</button>
+          <button class="tiny-btn" id="loadBtn">载入存档</button>
+          <button class="tiny-btn danger" id="clearBtn">清空</button>
+        </div>
+        <div class="program-area">
+          <div class="container root" id="rootContainer" data-cid="root"></div>
+        </div>
+      </section>
+
+      <!-- 右侧 -->
+      <aside class="editor-right" style="display:flex;flex-direction:column">
+        <div class="panel mini-map-wrap">
+          <div class="panel-head"><span class="dot"></span>赛道预览 · 实时调试</div>
+          <div class="mini-canvas-box"><canvas id="miniMap" width="304" height="208"></canvas></div>
+          <div class="preview-bar">
+            <button class="preview-btn" id="previewBtn">▶ 试运行（在当前页看效果）</button>
+            <div class="preview-stat" id="previewStat">
+              <span>⏱ <b id="pvTime">0.0s</b></span>
+              <span>⭐ <b id="pvScore">0</b></span>
+              <span>🪙 <b id="pvCoin">0</b></span>
+            </div>
+            <div class="preview-status" id="previewStatus">搭好程序后点上方按钮，小车会在这里实时跑给你看</div>
+          </div>
+        </div>
+        <div class="panel save-panel">
+          <div class="panel-head" style="margin:-14px -14px 0"><span class="dot"></span>任务简报</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7">
+            收集 <b style="color:#e89500">金币</b>、避开 <b style="color:var(--danger)">障碍</b>、抵达 <b style="color:#0aa06e">终点</b>。
+          </div>
+          <div class="stat-row">
+            <div class="stat-box"><div class="v" id="statBlocks">0</div><div class="k">积木数</div></div>
+            <div class="stat-box"><div class="v" id="statCoins">0</div><div class="k">金币</div></div>
+            <div class="stat-box"><div class="v" id="statSize">0</div><div class="k">地图格</div></div>
+          </div>
+          <div id="diagBox" class="diag-box"></div>
+          <button class="save-btn" id="saveBtn">💾 保存编程</button>
+          <button class="ghost-btn" id="gotoRunBtn">保存并前往赛道 →</button>
+          <div class="save-note">程序自动保存在本机浏览器，关闭页面也不会丢失。</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 运行视图 -->
+  <div id="runner-view" class="view">
+    <div class="runner-layout">
+      <div class="runner-main">
+        <div class="panel maze-panel">
+          <div class="hud">
+            <div class="hud-card"><div class="v" id="hudTime">0.0s</div><div class="k">用时</div></div>
+            <div class="hud-card score"><div class="v" id="hudScore">0</div><div class="k">积分</div></div>
+            <div class="hud-card gold"><div class="v" id="hudCoin">0</div><div class="k">金币</div></div>
+          </div>
+          <canvas id="mazeCanvas" width="608" height="416"></canvas>
+        </div>
+        <div class="runner-controls">
+          <button class="run-btn" id="runBtn">▶ 运行程序</button>
+          <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+          <label class="auto-switch" title="开启后，小车撞到障碍或墙壁会自动转向绕行，不会原地卡死"><input type="checkbox" id="autoUnstuck">🛡 碰撞自动处理</label>
+          <span class="speed-label" id="runStatus">就绪</span>
+          <button class="tiny-btn" id="resetBtn">↻ 重置</button>
+          <button class="tiny-btn" id="backEditBtn">← 返回编程</button>
+        </div>
+      </div>
+
+      <aside class="runner-side">
+        <div class="panel view-panel">
+          <div class="panel-head" style="margin:-12px -12px 0"><span class="dot"></span>车载摄像头 · 实时视角</div>
+          <div class="view-frame">
+            <canvas id="viewCanvas" width="320" height="200"></canvas>
+            <div class="view-tag">CAM-01 / FRONT</div>
+            <div class="crosshair"></div>
+            <div class="scan-line"></div>
+          </div>
+          <div class="sensor-list" id="sensorList"></div>
+        </div>
+        <div class="panel view-panel">
+          <div class="panel-head" style="margin:-12px -12px 0"><span class="dot"></span>图例</div>
+          <div class="legend" id="legendBox">
+            <span><i style="background:#3f7fd0"></i>墙壁</span>
+            <span><i class="coin-ico"></i>金币</span>
+            <span><i style="background:#e74c3c"></i>障碍</span>
+            <span><i style="background:#00c487"></i>终点</span>
+            <span><i style="background:#00e1ff"></i>小车</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.8;padding:0 2px" id="legendTip">
+            积分从 0 开始：拾取金币 <b style="color:#e89500">+10</b>，撞墙 <b style="color:#e74c3c">-5</b>、撞障碍 <b style="color:#e74c3c">-10</b>；抵达终点不加分，靠金币和少碰撞拿高分！
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- 结算弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="stars" id="modalStars">★★★</div>
+    <h2 id="modalTitle">挑战成功！</h2>
+    <p id="modalDesc">小车顺利抵达终点</p>
+    <div class="result-grid">
+      <div class="r"><div class="v" id="rTime">0s</div><div class="k">用时</div></div>
+      <div class="r"><div class="v" id="rScore">0</div><div class="k">积分</div></div>
+      <div class="r"><div class="v" id="rCoin">0</div><div class="k">金币</div></div>
+    </div>
+    <div class="score-submit" id="scoreSubmit">
+      <input class="nickname-input" id="nicknameInput" maxlength="12" placeholder="输入昵称上榜">
+      <button class="submit-btn" id="submitScoreBtn">🏆 提交成绩</button>
+      <div class="submit-msg" id="submitMsg"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="primary" id="modalAgain">再跑一次</button>
+      <button class="secondary" id="modalBack">返回编程</button>
+    </div>
+  </div>
+</div>
+
+<!-- 排行榜弹窗 -->
+<div class="modal-mask" id="boardMask">
+  <div class="modal board-modal">
+    <h2>🏆 积分排行榜</h2>
+    <p>按地图分开排名 · 同分则用时短者靠前</p>
+    <div class="board-mode" id="boardMode"></div>
+    <div class="board-filter"><label for="boardLevelFilter">地图</label><select id="boardLevelFilter"></select><button class="tiny-btn" id="boardRefresh" title="刷新共享榜">↻ 刷新</button></div>
+    <div class="board-list" id="boardList"></div>
+    <div class="modal-btns">
+      <button class="secondary" id="boardClear">清空记录</button>
+      <button class="primary" id="boardClose">关闭</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 新手引导 -->
+<div class="tour-mask" id="tourMask">
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-pop" id="tourPop">
+    <div class="tour-step" id="tourStep">第 1 步</div>
+    <h3 id="tourTitle"></h3>
+    <p id="tourDesc"></p>
+    <div class="tour-foot">
+      <div class="tour-dots" id="tourDots"></div>
+      <div class="tour-btns">
+        <button class="tour-skip" id="tourSkip">跳过</button>
+        <button class="tour-prev" id="tourPrev">上一步</button>
+        <button class="tour-next" id="tourNext">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   寻迹小车 · 图形化编程实验室
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 积木定义 ---------- */
+const CATS = {
+  motion:{name:'运动',color:'var(--motion)'},
+  looks:{name:'外观',color:'var(--looks)'},
+  sound:{name:'声音',color:'var(--sound)'},
+  control:{name:'控制',color:'var(--control)'},
+  sensing:{name:'侦测',color:'var(--sensing)'}
+};
+const BLOCKS = {
+  move:{cat:'motion',ico:'↑',text:'前进',params:[{k:'n',t:'number',d:5,u:'步'}]},
+  back:{cat:'motion',ico:'↓',text:'后退',params:[{k:'n',t:'number',d:3,u:'步'}]},
+  turnL:{cat:'motion',ico:'↰',text:'左转',params:[{k:'n',t:'number',d:90,u:'°'}]},
+  turnR:{cat:'motion',ico:'↱',text:'右转',params:[{k:'n',t:'number',d:90,u:'°'}]},
+  goStart:{cat:'motion',ico:'⌂',text:'回到起点',params:[]},
+  avoid:{cat:'motion',ico:'🧭',text:'智能避障前进',params:[{k:'n',t:'number',d:80,u:'步'}]},
+  seekCoin:{cat:'motion',ico:'💰',text:'自动寻找金币',params:[]},
+  seekGoal:{cat:'motion',ico:'🎯',text:'自动驶向终点',params:[]},
+  paint:{cat:'looks',ico:'🎨',text:'车身颜色',params:[{k:'c',t:'select',d:'#4a90d9',opts:[['#4a90d9','蓝'],['#e74c3c','红'],['#2ecc71','绿'],['#a55eea','紫']]}]},
+  emoji:{cat:'looks',ico:'😀',text:'显示表情',params:[{k:'e',t:'select',d:'🚗',opts:[['🚗','汽车'],['✨','闪耀'],['🔥','火焰'],['😎','墨镜']]}]},
+  beep:{cat:'sound',ico:'🔊',text:'播放音效',params:[{k:'s',t:'select',d:'叮',opts:[['叮','叮'],['嘟','嘟'],['滴','滴']]}]},
+  repeat:{cat:'control',ico:'↻',text:'重复执行',params:[{k:'n',t:'number',d:4,u:'次'}],children:true},
+  ifElse:{cat:'control',ico:'⑂',text:'如果',params:[{k:'c',t:'select',d:'frontNew',opts:[
+    ['frontNew','前方没来过'],['rightNew','右边没来过'],['leftNew','左边没来过'],['backNew','后边没来过'],
+    ['hereNew','这里没来过'],['wall','前方有墙'],['coin','前方有金币'],['goal','前方是终点'],
+    ['path','前方是通路'],['leftOpen','左边是通路'],['rightOpen','右边是通路']]}],children:true,elseChildren:true},
+  wait:{cat:'control',ico:'⏱',text:'等待',params:[{k:'n',t:'number',d:1,u:'秒'}]},
+  stop:{cat:'control',ico:'⏹',text:'停止程序',params:[]},
+  mark:{cat:'motion',ico:'📍',text:'标记这里',params:[]},
+  backtrack:{cat:'motion',ico:'↩',text:'原路退回一格',params:[]},
+  ifWall:{cat:'sensing',ico:'▤',text:'如果前方有墙',params:[],children:true},
+  ifCoin:{cat:'sensing',ico:'◉',text:'如果前方有金币',params:[],children:true},
+  ifGoal:{cat:'sensing',ico:'⚑',text:'如果前方是终点',params:[],children:true},
+  ifLeftWall:{cat:'sensing',ico:'◧',text:'如果左边有墙',params:[],children:true},
+  ifRightWall:{cat:'sensing',ico:'◨',text:'如果右边有墙',params:[],children:true},
+  ifLeftOpen:{cat:'sensing',ico:'↰',text:'如果左边是通路',params:[],children:true},
+  ifRightOpen:{cat:'sensing',ico:'↱',text:'如果右边是通路',params:[],children:true},
+  ifPathAhead:{cat:'sensing',ico:'↑',text:'如果前方是通路',params:[],children:true},
+  ifHitObstacle:{cat:'sensing',ico:'💥',text:'如果撞到障碍',params:[],children:true},
+  ifCond:{cat:'sensing',ico:'◆',text:'如果',params:[{k:'c',t:'select',d:'wall',opts:[
+    ['wall','前方有墙'],['obstacle','前方有障碍'],['coin','前方有金币'],['goal','前方是终点'],
+    ['path','前方是通路'],['leftOpen','左边是通路'],['rightOpen','右边是通路'],
+    ['leftWall','左边有墙'],['rightWall','右边有墙'],['hit','撞到障碍'],
+    ['frontNew','前方没来过'],['rightNew','右边没来过'],['leftNew','左边没来过'],['backNew','后边没来过'],['hereNew','这里没来过']]}],children:true,suffix:'那么'},
+  unstuck:{cat:'motion',ico:'🚙',text:'脱困转向',params:[]}
+};
+
+/* ---------- 程序状态 ---------- */
+let program = [];
+let uid = 1;
+let activeCat = 'motion';
+let dragging = null;
+let executingId = null;
+
+/* ---------- 迷宫 ---------- */
+const CELL = 32;
+const LEVELS = [
+  {cols:19,rows:13,seed:20240610,coins:14,obs:7,theme:'maze'},
+  {cols:21,rows:15,seed:87654321,coins:18,obs:10,theme:'maze'},
+  {cols:23,rows:15,seed:13572468,coins:22,obs:14,theme:'maze'},
+  {cols:19,rows:13,seed:330018,coins:13,obs:6,theme:'city'},
+  {cols:23,rows:15,seed:330025,coins:18,obs:9,theme:'city'}
+];
+let levelIdx = 0;
+let currentLevelCfg = null;
+let mapTheme = 'maze'; // 'maze' 迷宫 | 'city' 城市交通
+let grid = [], initialGrid = null, COLS=0, ROWS=0, start={x:1.5,y:1.5}, goal={x:0,y:0}, totalCoins=0;
+let visited = new Set();   // 记忆：小车用「标记这里」记录走过的格子，供 DFS 遍历使用
+let pathStack = [];        // 记忆 DFS 的路径栈 [gx,gy,进入方向]，供「原路退回一格」回溯
+let usedMemory = false;    // 本次运行是否用过「标记这里」，用于启用探索模式通关判定
+let passGoalHinted = false;
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,rnd){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}}
+
+// 清除从起点不可达的"无解金币"，返回真实可收集金币数
+function pruneUnreachableCoins(g){
+  const seen=new Set(['1,1']),q=[[1,1]];
+  while(q.length){
+    const [x,y]=q.shift();
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy,k=nx+','+ny;
+      if(nx<0||ny<0||nx>=COLS||ny>=ROWS||seen.has(k))continue;
+      if([0,2,4].includes(g[ny][nx])){seen.add(k);q.push([nx,ny])}
+    }
+  }
+  let cnt=0;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    if(g[y][x]===2){
+      if(seen.has(x+','+y))cnt++;
+      else g[y][x]=0;   // 不可达金币清除，避免"无解金币"计入总数
+    }
+  }
+  return cnt;
+}
+function buildLevel(cfg){
+  mapTheme=cfg.theme||'maze';
+  if(mapTheme==='city') buildCityLevel(cfg); else buildMazeLevel(cfg);
+  totalCoins=pruneUnreachableCoins(grid);
+  // 图例文案随主题切换
+  const legend=$('#legendBox'), tip=$('#legendTip');
+  if(legend){
+    legend.innerHTML = mapTheme==='city'
+      ? '<span><i style="background:#71808f"></i>道路</span><span><i style="background:#ec8f76"></i>建筑</span><span><i class="coin-ico"></i>金币</span><span><i style="background:#ff6b5a"></i>路障</span><span><i style="background:#00c487"></i>野餐点</span><span><i style="background:#00e1ff"></i>小车</span>'
+      : '<span><i style="background:#3f7fd0"></i>墙壁</span><span><i class="coin-ico"></i>金币</span><span><i style="background:#e74c3c"></i>障碍</span><span><i style="background:#00c487"></i>终点</span><span><i style="background:#00e1ff"></i>小车</span>';
+    tip.innerHTML = mapTheme==='city'
+      ? '沿城市道路行驶，收集金币，避开路障锥，抵达 <b style="color:#0aa06e">野餐点</b>。金币 <b style="color:#e89500">+10</b>，撞建筑/路障 <b style="color:#e74c3c">-5/-10</b>；抵达终点不加分。'
+      : '积分从 0 开始：拾取金币 <b style="color:#e89500">+10</b>，撞墙 <b style="color:#e74c3c">-5</b>、撞障碍 <b style="color:#e74c3c">-10</b>；抵达终点不加分，靠金币和少碰撞拿高分！';
+  }
+  start={x:1.5,y:1.5};
+  initialGrid=grid.map(r=>r.slice());   // 保存初始地图快照，用于运行后还原金币
+  car.dir=[0,2,4].includes(grid[1][2])?0:Math.PI/2;
+  resetCar();
+}
+function buildMazeLevel(cfg){
+  const rnd=mulberry32(cfg.seed);
+  COLS=cfg.cols; ROWS=cfg.rows;
+  let g=Array.from({length:ROWS},()=>Array(COLS).fill(1));
+  const stack=[[1,1]]; g[1][1]=0;
+  while(stack.length){
+    const [cx,cy]=stack[stack.length-1];
+    const dirs=[[2,0],[-2,0],[0,2],[0,-2]]; shuffle(dirs,rnd);
+    let moved=false;
+    for(const [dx,dy] of dirs){
+      const nx=cx+dx, ny=cy+dy;
+      if(nx>0&&ny>0&&nx<COLS-1&&ny<ROWS-1&&g[ny][nx]===1){
+        g[cy+dy/2][cx+dx/2]=0; g[ny][nx]=0; stack.push([nx,ny]); moved=true; break;
+      }
+    }
+    if(!moved) stack.pop();
+  }
+  // 打通部分内墙形成环路，降低难度
+  for(let y=2;y<ROWS-1;y++) for(let x=2;x<COLS-1;x++){
+    if(g[y][x]===1 && rnd()<0.09){
+      const hOpen=g[y][x-1]===0&&g[y][x+1]===0;
+      const vOpen=g[y-1][x]===0&&g[y+1][x]===0;
+      if(hOpen||vOpen) g[y][x]=0;
+    }
+  }
+  // BFS 找离起点最远的点作为终点
+  const dist=Array.from({length:ROWS},()=>Array(COLS).fill(-1));
+  const q=[[1,1]]; dist[1][1]=0; let far=[1,1];
+  while(q.length){
+    const [x,y]=q.shift();
+    if(dist[y][x]>dist[far[1]][far[0]]) far=[x,y];
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&g[ny][nx]===0&&dist[ny][nx]<0){
+        dist[ny][nx]=dist[y][x]+1; q.push([nx,ny]);
+      }
+    }
+  }
+  goal={x:far[0],y:far[1]}; g[goal.y][goal.x]=4;
+  // 收集通道格，随机放金币和障碍
+  const cells=[];
+  for(let y=1;y<ROWS-1;y++) for(let x=1;x<COLS-1;x++){
+    if(g[y][x]===0 && !(x===1&&y===1)) cells.push([x,y]);
+  }
+  shuffle(cells,rnd);
+  let ci=0;
+  for(;ci<cfg.coins && ci<cells.length;ci++){const [x,y]=cells[ci]; g[y][x]=2;}
+  // 放障碍时校验：不能堵死起点到终点的通路
+  function reachable(gg){
+    const seen=new Set(['1,1']),q=[[1,1]];
+    while(q.length){
+      const [x,y]=q.shift();
+      if(x===goal.x&&y===goal.y)return true;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx,ny=y+dy,k=nx+','+ny;
+        if(nx<0||ny<0||nx>=COLS||ny>=ROWS||seen.has(k))continue;
+        const v=gg[ny][nx];
+        if(v!==0&&v!==2&&v!==4)continue;
+        seen.add(k);q.push([nx,ny]);
+      }
+    }
+    return false;
+  }
+  let placed=0;
+  for(;ci<cells.length && placed<cfg.obs;ci++){
+    const [x,y]=cells[ci];
+    if(x===goal.x&&y===goal.y)continue;
+    g[y][x]=3;
+    if(reachable(g)){placed++}else{g[y][x]=0} // 堵死则撤销
+  }
+  grid=g; totalCoins=cfg.coins;
+}
+
+/* ---------- 城市交通路网生成器 ---------- */
+// 生成"街区+道路网"风格地图：道路为可通行格(0)，建筑街区为墙(1)
+function buildCityLevel(cfg){
+  const rnd=mulberry32(cfg.seed);
+  COLS=cfg.cols; ROWS=cfg.rows;
+  const g=Array.from({length:ROWS},()=>Array(COLS).fill(1)); // 1=建筑
+  // 道路走线：横向道路行 & 纵向道路列，间隔 2~3 格形成街区
+  const roadRows=new Set(), roadCols=new Set();
+  let y=1;
+  while(y<ROWS-1){ roadRows.add(y); y+=2+Math.floor(rnd()*2); }
+  let x=1;
+  while(x<COLS-1){ roadCols.add(x); x+=2+Math.floor(rnd()*2); }
+  roadRows.add(ROWS-2); roadCols.add(COLS-2);
+  roadRows.forEach(r=>{for(let cx=1;cx<COLS-1;cx++) g[r][cx]=0});
+  roadCols.forEach(c=>{for(let ry=1;ry<ROWS-1;ry++) g[ry][c]=0});
+  // BFS 校验连通（以 1,1 为源），用于路障放置时保证通路
+  function conn(gg){
+    const seen=new Set(['1,1']),q=[[1,1]];
+    while(q.length){
+      const [cx,cy]=q.shift();
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=cx+dx,ny=cy+dy,k=nx+','+ny;
+        if(nx<0||ny<0||nx>=COLS||ny>=ROWS||seen.has(k))continue;
+        const v=gg[ny][nx]; if(v!==0&&v!==2&&v!==4)continue;
+        seen.add(k);q.push([nx,ny]);
+      }
+    }
+    return seen;
+  }
+  // BFS 找离起点最远点作为终点
+  const dist=Array.from({length:ROWS},()=>Array(COLS).fill(-1));
+  const q=[[1,1]]; dist[1][1]=0; let far=[1,1];
+  while(q.length){
+    const [cx,cy]=q.shift();
+    if(dist[cy][cx]>dist[far[1]][far[0]]) far=[cx,cy];
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=cx+dx,ny=cy+dy;
+      if(nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&g[ny][nx]===0&&dist[ny][nx]<0){dist[ny][nx]=dist[cy][cx]+1;q.push([nx,ny])}
+    }
+  }
+  goal={x:far[0],y:far[1]}; g[goal.y][goal.x]=4;
+  // 选道路格放金币/路障，路障不能堵死通路
+  const cells=[];
+  for(let ry=1;ry<ROWS-1;ry++)for(let cx=1;cx<COLS-1;cx++) if(g[ry][cx]===0 && !(cx===1&&ry===1)) cells.push([cx,ry]);
+  shuffle(cells,rnd);
+  let ci=0;
+  for(;ci<cfg.coins && ci<cells.length;ci++){const [cx,ry]=cells[ci];g[ry][cx]=2}
+  let placed=0;
+  for(;ci<cells.length && placed<cfg.obs;ci++){
+    const [cx,ry]=cells[ci];
+    if(cx===goal.x&&ry===goal.y) continue;
+    g[ry][cx]=3;
+    const seen=conn(g);
+    if(seen.has(goal.x+','+goal.y)) placed++; else g[ry][cx]=0;
+  }
+  grid=g; totalCoins=cfg.coins;
+}
+
+/* ---------- 小车与游戏状态 ---------- */
+let car={x:1.5,y:1.5,dir:0,color:'#4a90d9',emoji:'🚗',lastHit:0,hitCount:0,totalHits:0};
+let score=0, coinsGot=0, elapsed=0, running=false, timerId=null, startTime=0, finished=false;
+let trail=[], particles=[];
+let previewMode=false;          // 编程页「试运行」模式：跑同一引擎但不弹结算框、不锁定按钮
+let previewGridBak=null;        // 试运行前的地图快照（金币会在跑动中被拾取）
+let previewToken=0;             // 用于中断旧的试运行
+
+function resetCar(){
+  if(initialGrid) grid=initialGrid.map(r=>r.slice());   // 每次复位都还原地图与金币
+  car.x=1.5; car.y=1.5; car.dir=(grid[1]&&[0,2,4].includes(grid[1][2]))?0:Math.PI/2;
+  car.color='#4a90d9'; car.emoji='🚗'; car.lastHit=0; car.hitCount=0; car.totalHits=0;
+  visited=new Set(); pathStack=[]; usedMemory=false; passGoalHinted=false;
+  score=0; coinsGot=0; elapsed=0; finished=false; trail=[]; particles=[];
+  $('#hudScore').textContent=score; $('#hudCoin').textContent=coinsGot; $('#hudTime').textContent='0.0s';
+  $('#progressBar').style.width='0%'; $('#runStatus').textContent='就绪';
+  drawAll();
+}
+
+/* =========================================================
+   编程界面
+   ========================================================= */
+function renderCats(){
+  $('#catTabs').innerHTML = Object.entries(CATS).map(([k,v])=>
+    `<button class="${k===activeCat?'active':''}" data-cat="${k}" style="${k===activeCat?'background:'+v.color:''}">
+      <span class="cdot" style="background:${v.color}"></span>${v.name}</button>`).join('');
+  $('#catTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{activeCat=b.dataset.cat;renderCats();renderPalette()});
+}
+function makeParamHtml(p,val){
+  if(p.t==='number') return `<input class="param" type="number" data-pk="${p.k}" value="${val}" ${p.u?`title="${p.u}"`:''}><span class="unit">${p.u||''}</span>`;
+  if(p.t==='select') return `<select class="param" data-pk="${p.k}">${p.opts.map(o=>`<option value="${o[0]}" ${o[0]===val?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+  return '';
+}
+function blockHtml(b, palette){
+  const d=BLOCKS[b.type];
+  const params=d.params.map(p=>makeParamHtml(p,b.params[p.k])).join('');
+  return `<div class="block c-${d.cat} ${palette?'palette-item':''}" draggable="true" data-bid="${palette?'':b.id}" data-type="${b.type}">
+    <span class="ico">${d.ico}</span><span class="lbl">${d.text}</span>${params}${d.suffix?`<span class="lbl">${d.suffix}</span>`:''}
+    ${palette?'':`<button class="del" title="删除">×</button>`}</div>`;
+}
+function renderPalette(){
+  const list=Object.entries(BLOCKS).filter(([k,v])=>v.cat===activeCat);
+  $('#paletteBlocks').innerHTML = list.map(([k,v])=>{
+    const params=Object.fromEntries(v.params.map(p=>[p.k,p.d]));
+    return blockHtml({type:k,params},true);
+  }).join('');
+  $('#paletteBlocks').querySelectorAll('.block').forEach(el=>{
+    let dragEndAt=0;
+    const readParams=()=>{
+      const o={};
+      el.querySelectorAll('.param').forEach(inp=>{o[inp.dataset.pk]=inp.value});
+      return o;
+    };
+    el.addEventListener('dragstart',e=>{
+      dragging={source:'palette',type:el.dataset.type,params:readParams()};
+      e.dataTransfer.effectAllowed='copy';
+      e.dataTransfer.setData('text/plain',JSON.stringify(dragging));
+    });
+    el.addEventListener('dragend',()=>{
+      dragEndAt=Date.now();dragging=null;
+      document.querySelectorAll('.drop-slot.dragover').forEach(s=>s.classList.remove('dragover'));
+    });
+    el.addEventListener('click',()=>{
+      if(Date.now()-dragEndAt<200)return;
+      program.push(createBlock(el.dataset.type,readParams()));
+      renderProgram();toast('已添加积木到工作区');
+    });
+  });
+}
+function childLists(b){
+  const lists=[];
+  if(b.children) lists.push(b.children);
+  if(b.elseChildren) lists.push(b.elseChildren);
+  return lists;
+}
+function createBlock(type,paramsOverride){
+  const d=BLOCKS[type];
+  const params={}; d.params.forEach(p=>params[p.k]=paramsOverride&&paramsOverride[p.k]!=null?paramsOverride[p.k]:p.d);
+  return {id:uid++,type,params,children:d.children?[]:undefined,elseChildren:d.elseChildren?[]:undefined};
+}
+function getList(cid){
+  if(cid==='root') return program;
+  const s=String(cid);
+  if(s.endsWith(':else')){
+    const f=findBlock(s.slice(0,-5)); return f?(f.block.elseChildren||[]):[];
+  }
+  const f=findBlock(cid); return f?f.block.children:[];
+}
+function findBlock(id,list=program,path=[]){
+  for(let i=0;i<list.length;i++){
+    if(String(list[i].id)===String(id)) return {block:list[i],list,index:i,path};
+    for(const cl of childLists(list[i])){
+      const r=findBlock(id,cl,path.concat(i));if(r)return r;
+    }
+  }
+  return null;
+}
+function isDesc(block,cid){
+  if(String(cid)===String(block.id)) return true;
+  for(const cl of childLists(block)) for(const c of cl) if(isDesc(c,cid)) return true;
+  return false;
+}
+function renderContainer(list,cid,el){
+  setupContainerDrop(el, cid);
+  el.innerHTML='';
+  list.forEach((b,i)=>{
+    const slot=document.createElement('div');
+    slot.className='drop-slot'; slot.dataset.cid=cid; slot.dataset.index=i;
+    el.appendChild(slot);
+    const wrap=document.createElement('div');
+    wrap.className='program-item';
+    wrap.innerHTML=blockHtml(b,false);
+    const blockEl=wrap.querySelector('.block');
+    // 参数编辑
+    blockEl.querySelectorAll('.param').forEach(inp=>{
+      inp.addEventListener('input',()=>{b.params[inp.dataset.pk]=inp.value});
+    });
+    // 删除
+    blockEl.querySelector('.del').onclick=()=>{
+      const f=findBlock(b.id); if(f){f.list.splice(f.index,1);renderProgram()}
+    };
+    // 工作区内拖拽排序
+    blockEl.addEventListener('dragstart',e=>{
+      e.stopPropagation(); dragging={source:'program',id:b.id};
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('text/plain',JSON.stringify(dragging));
+    });
+    blockEl.addEventListener('dragend',()=>{dragging=null;document.querySelectorAll('.drop-slot.dragover').forEach(s=>s.classList.remove('dragover'))});
+    function renderChildBox(list,boxCid,label,hint){
+      const frag=document.createDocumentFragment();
+      if(label){
+        const lb=document.createElement('div');lb.className='branch-label';lb.textContent=label;frag.appendChild(lb);
+      }
+      const child=document.createElement('div');
+      child.className='container child'; child.dataset.cid=boxCid;
+      if(list.length===0){
+        const he=document.createElement('div');he.className='child-empty';he.textContent=hint;child.appendChild(he);
+        const cs=document.createElement('div');
+        cs.className='drop-slot';cs.dataset.cid=boxCid;cs.dataset.index=0;child.appendChild(cs);
+        setupContainerDrop(child, boxCid);
+      } else renderContainer(list,boxCid,child);
+      frag.appendChild(child);
+      return frag;
+    }
+    if(b.children){
+      wrap.appendChild(renderChildBox(b.children,b.id,b.elseChildren?'✔ 那么':'','把积木拖到这里，条件成立/循环时执行'));
+    }
+    if(b.elseChildren){
+      wrap.appendChild(renderChildBox(b.elseChildren,b.id+':else','✘ 否则','把积木拖到这里，条件不成立时执行'));
+    }
+    el.appendChild(wrap);
+  });
+  const tail=document.createElement('div');
+  tail.className='drop-slot'; tail.dataset.cid=cid; tail.dataset.index=list.length;
+  el.appendChild(tail);
+  if(list.length===0 && cid==='root'){
+    el.innerHTML='<div class="empty-hint">📦 工作区还是空的<br>从左侧拖动积木到这里，搭建小车的行为程序<br><b>偷懒妙招：点「示例」切换，有自动寻路，也有 📍手写 DFS 捡光金币的示范！</b><br><span style="font-size:11px">手写判断要放进「重复执行」里，先判断再前进，每次走 1 步</span></div>'+
+      '<div class="drop-slot" data-cid="root" data-index="0"></div>';
+  }
+}
+function isDraggingActive(){return !!dragging}
+function calcDropIndex(container,clientY){
+  const items=[...container.children].filter(el=>el.classList.contains('program-item'));
+  for(let i=0;i<items.length;i++){
+    const r=items[i].getBoundingClientRect();
+    if(clientY<r.top+r.height/2) return i;
+  }
+  return items.length;
+}
+function clearSlots(container){container.querySelectorAll('.drop-slot').forEach(s=>s.classList.remove('dragover'))}
+function setupContainerDrop(container,cid){
+  if(container.__dropBound) return;
+  container.__dropBound=true;
+  container.ondragover=e=>{
+    if(!isDraggingActive())return;
+    e.preventDefault();e.stopPropagation();
+    const idx=calcDropIndex(container,e.clientY);
+    container.__dropIndex=idx;
+    const slots=[...container.querySelectorAll(':scope > .drop-slot')];
+    slots.forEach((s,i)=>s.classList.toggle('dragover',i===idx));
+  };
+  container.ondragleave=e=>{
+    if(!container.contains(e.relatedTarget)){
+      clearSlots(container);
+    }
+  };
+  container.ondrop=e=>{
+    e.preventDefault();e.stopPropagation();
+    clearSlots(container);
+    let d=null;
+    try{d=JSON.parse(e.dataTransfer.getData('text/plain')||'null')}catch{}
+    if(!d)d=dragging;
+    if(!d)return;
+    const idx=container.__dropIndex!=null?container.__dropIndex:calcDropIndex(container,e.clientY);
+    performDrop(d,cid,idx);
+    dragging=null;container.__dropIndex=null;
+  };
+}
+function performDrop(d,cid,idx){
+  if(d.source==='palette'){
+    getList(cid).splice(idx,0,createBlock(d.type,d.params));
+    renderProgram();toast('已添加积木');
+  }else if(d.source==='program'){
+    const f=findBlock(d.id);if(!f)return;
+    if(isDesc(f.block,cid)){toast('不能把积木放进自己内部哦');return}
+    const movedBlock=f.block;
+    const fromList=f.list,fromIdx=f.index;
+    fromList.splice(fromIdx,1);
+    const target=getList(cid);
+    let finalIdx=idx;
+    if(fromList===target && fromIdx<idx) finalIdx=idx-1;
+    target.splice(Math.max(0,Math.min(finalIdx,target.length)),0,movedBlock);
+    renderProgram();
+  }
+}
+function renderProgram(){
+  renderContainer(program,'root',$('#rootContainer'));
+  $('#statBlocks').textContent=countBlocks(program);
+  $('#statCoins').textContent=grid.flat().filter(v=>v===2).length;
+  $('#statSize').textContent=COLS+'×'+ROWS;
+  runDiagnose();
+  if(executingId) highlight(executingId);
+}
+function countBlocks(list){return list.reduce((a,b)=>a+1+childLists(b).reduce((s,cl)=>s+countBlocks(cl),0),0)}
+
+/* ---------- 程序体检：自动发现常见的结构错误 ---------- */
+const COND_TYPES=['ifWall','ifCoin','ifGoal','ifLeftWall','ifRightWall','ifLeftOpen','ifRightOpen','ifPathAhead','ifHitObstacle','ifCond','ifElse'];
+function runDiagnose(){
+  const box=$('#diagBox'); if(!box)return;
+  const issues=[];
+  const typeName=t=>(BLOCKS[t]?BLOCKS[t].text:t);
+  // 顶层里直接出现的判断积木（不在任何循环内）
+  const topCond=program.filter(b=>COND_TYPES.includes(b.type));
+  const hasRepeat=program.some(b=>b.type==='repeat');
+  if(topCond.length && hasRepeat){
+    issues.push(['warn','⚠️ 判断积木放在了循环外面',
+      '「'+typeName(topCond[0].type)+'」和「重复执行」是并列的，程序只会判断一次。想让小车边走边判断，要把它拖进「重复执行」的橙色框内部。']);
+  }else if(topCond.length && !hasRepeat){
+    issues.push(['warn','⚠️ 判断积木不在循环里',
+      '「'+typeName(topCond[0].type)+'」只会执行一次。用「重复执行」把它包起来，才能一路走一路判断。']);
+  }
+  // 检查每个列表内的顺序：前进在判断之前
+  function checkOrder(list,inLoop){
+    const firstMove=list.findIndex(b=>b.type==='move'||b.type==='back');
+    const firstCond=list.findIndex(b=>COND_TYPES.includes(b.type));
+    if(firstMove>=0 && firstCond>firstMove){
+      issues.push(['tip','💡 建议先判断，再前进',
+        '这一层里「前进」写在判断前面，小车会先撞墙再判断。正确顺序是：先判断前方，再决定转向，最后前进。']);
+    }
+    let maxStep=0;
+    list.forEach(b=>{
+      if((b.type==='move'||b.type==='back')) maxStep=Math.max(maxStep,+b.params.n||0);
+      for(const cl of childLists(b)) checkOrder(cl,inLoop||b.type==='repeat');
+    });
+    if(inLoop && maxStep>2){
+      issues.push(['warn','⚠️ 循环里步子太大',
+        '「前进 '+maxStep+' 步」一次冲 '+maxStep+' 格，迷宫通道只有 1 格宽，很容易撞墙。配合循环时建议每次只走 1 步。']);
+    }
+  }
+  checkOrder(program,false);
+  // 去重
+  const seen=new Set(); const uniq=issues.filter(x=>{const k=x[1];if(seen.has(k))return false;seen.add(k);return true});
+  if(uniq.length===0){
+    if(program.length===0){box.innerHTML='';return}
+    box.innerHTML='<div class="diag-item ok"><b>✅ 程序结构看起来不错</b>点击「保存并前往赛道」运行试试吧。</div>';
+  }else{
+    box.innerHTML=uniq.map(x=>`<div class="diag-item ${x[0]}"><b>${x[1]}</b>${x[2]}</div>`).join('');
+  }
+}
+function highlight(id){
+  document.querySelectorAll('.block.executing').forEach(e=>e.classList.remove('executing'));
+  const el=document.querySelector(`.block[data-bid="${id}"]`); if(el)el.classList.add('executing');
+}
+
+/* =========================================================
+   绘制
+   ========================================================= */
+// 立体金币：上下浮动 + 翻转变幻 + 脉冲光晕
+let animTime=0, lastFrame=0;
+function drawCoin(ctx,cx,cy,r,phase){
+  const bob=Math.sin(animTime*2.2+phase)*r*.34;      // 上下浮动
+  const y=cy+bob;
+  const sx=.55+.45*Math.abs(Math.cos(animTime*2.6+phase)); // 横向翻转（保留最小宽度，始终可辨认）
+  ctx.save();ctx.translate(cx,y);
+  // 脉冲光晕
+  ctx.shadowColor='#ffcf3f';ctx.shadowBlur=r*(1.1+.25*Math.sin(animTime*3+phase));
+  ctx.fillStyle='rgba(255,190,40,.28)';ctx.beginPath();ctx.arc(0,0,r*1.18,0,7);ctx.fill();
+  ctx.shadowBlur=0;
+  // 币身渐变
+  const g=ctx.createLinearGradient(-r,-r,r,r);
+  g.addColorStop(0,'#fff4b0');g.addColorStop(.45,'#ffc93c');g.addColorStop(1,'#e8900c');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,r*sx,r,0,0,7);ctx.fill();
+  // 内圈
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=Math.max(1,r*.11);
+  ctx.beginPath();ctx.ellipse(0,0,Math.max(1,r*sx*.66),r*.66,0,0,7);ctx.stroke();
+  // 星形符号
+  if(sx>.45){
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.font=`bold ${r*1.05}px sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',0,r*.04);
+  }
+  ctx.restore();
+}
+
+/* ---------- 城市交通主题绘制 ---------- */
+const CITY_COLORS=[['#ec8f76','#c7664f'],['#74b4d6','#4b90b1'],['#e9c468','#c69b39'],['#a8cca3','#7aa475'],['#c3a6d9','#9a7cb3'],['#e2a9b9','#bc7b8d']];
+function isRoad(v){return v===0||v===2||v===4}
+function drawBuilding(ctx,px,py,s,x,y){
+  const park=(x*13+y*7)%7===0;
+  const m=s*.07;
+  if(park){
+    ctx.fillStyle='#cfe8b8';ctx.fillRect(px+m,py+m,s-2*m,s-2*m);
+    ctx.fillStyle='#9fd17f';ctx.beginPath();ctx.arc(px+s*.5,py+s*.55,s*.32,0,7);ctx.fill();
+    ctx.font=`${s*.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🌳',px+s*.5,py+s*.42);
+    return;
+  }
+  const [top,side]=CITY_COLORS[(x*7+y*11)%CITY_COLORS.length];
+  ctx.fillStyle=side;ctx.fillRect(px+m,py+m,s-2*m,s-2*m);
+  ctx.fillStyle=top;ctx.fillRect(px+m,py+m,s-2*m,(s-2*m)*.7);
+  ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(px+m,py+m,s-2*m,s*.06);
+  ctx.fillStyle='rgba(255,246,200,.85)';
+  const w=Math.max(1.5,s*.15);
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++) ctx.fillRect(px+s*(.24+i*.32),py+s*(.2+j*.24),w,w);
+  ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;ctx.strokeRect(px+m+.5,py+m+.5,s-2*m-1,s-2*m-1);
+}
+function drawRoad(ctx,px,py,s,x,y){
+  ctx.fillStyle='#63707e';ctx.fillRect(px,py,s,s);
+  ctx.fillStyle='#71808f';ctx.fillRect(px+s*.05,py+s*.05,s*.9,s*.9);
+  const hOpen=(grid[y][x-1]!==undefined&&isRoad(grid[y][x-1]))||(grid[y][x+1]!==undefined&&isRoad(grid[y][x+1]));
+  const vOpen=(grid[y-1]&&isRoad(grid[y-1][x]))||(grid[y+1]&&isRoad(grid[y+1][x]));
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(1,s*.045);ctx.setLineDash([s*.22,s*.24]);
+  ctx.beginPath();
+  if(hOpen&&vOpen){ctx.moveTo(px+s*.18,py+s*.5);ctx.lineTo(px+s*.82,py+s*.5)}
+  else if(hOpen){ctx.moveTo(px,py+s*.5);ctx.lineTo(px+s,py+s*.5)}
+  else if(vOpen){ctx.moveTo(px+s*.5,py);ctx.lineTo(px+s*.5,py+s)}
+  ctx.stroke();ctx.setLineDash([]);
+  // 少量路口红绿灯装饰
+  if(hOpen&&vOpen&&(x*5+y*3)%11===0){
+    ctx.font=`${s*.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🚦',px+s*.5,py+s*.5);
+  }
+}
+function drawCone(ctx,px,py,s){
+  const cx=px+s*.5;
+  ctx.save();ctx.shadowColor='#ff6b5a';ctx.shadowBlur=s*.35;
+  ctx.fillStyle='#cf4a3f';ctx.fillRect(px+s*.18,py+s*.72,s*.64,s*.14);
+  ctx.fillStyle='#ff6b5a';ctx.beginPath();
+  ctx.moveTo(cx,py+s*.16);ctx.lineTo(px+s*.8,py+s*.74);ctx.lineTo(px+s*.2,py+s*.74);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle='#fff';
+  ctx.fillRect(px+s*.38,py+s*.44,s*.24,s*.09);
+  ctx.fillRect(px+s*.31,py+s*.6,s*.38,s*.08);
+  ctx.restore();
+}
+function drawGoalCity(ctx,px,py,s){
+  ctx.save();ctx.shadowColor='#00c487';ctx.shadowBlur=s*.6;
+  // 野餐垫
+  ctx.fillStyle='#fff';ctx.fillRect(px+s*.12,py+s*.58,s*.76,s*.3);
+  ctx.fillStyle='#ff7a7a';for(let i=0;i<4;i++)ctx.fillRect(px+s*(.12+i*.19),py+s*.58,s*.095,s*.3);
+  // 旗杆与旗帜
+  ctx.fillStyle='#0aa06e';ctx.fillRect(px+s*.3,py+s*.14,s*.09,s*.55);
+  ctx.beginPath();ctx.moveTo(px+s*.39,py+s*.14);ctx.lineTo(px+s*.85,py+s*.3);ctx.lineTo(px+s*.39,py+s*.46);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function drawHome(ctx,px,py,s){
+  ctx.font=`${s*.86}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=s*.5;ctx.fillText('🏠',px+s*.5,py+s*.52);ctx.restore();
+}
+function drawCityMini(){
+  const c=$('#miniMap'),ctx=c.getContext('2d');
+  const s=Math.min(c.width/COLS,c.height/ROWS);
+  const ox=(c.width-COLS*s)/2, oy=(c.height-ROWS*s)/2;
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle='#dbe7ee';ctx.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const v=grid[y][x],px=ox+x*s,py=oy+y*s;
+    if(v===1){ctx.fillStyle='#93a6b6';ctx.fillRect(px,py,s+.5,s+.5)}
+    else if(v===2){drawCoin(ctx,px+s/2,py+s/2,s*.36,(x*.7+y*1.3))}
+    else if(v===3){ctx.fillStyle='#ff6b5a';ctx.fillRect(px+s*.2,py+s*.2,s*.6,s*.6)}
+    else if(v===4){ctx.fillStyle='#00c487';ctx.fillRect(px+s*.15,py+s*.15,s*.7,s*.7)}
+  }
+  // 行驶轨迹
+  if(trail.length>1){
+    ctx.strokeStyle='rgba(0,180,255,.65)';ctx.lineWidth=Math.max(2,s*.16);ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.beginPath();trail.forEach((p,i)=>{i?ctx.lineTo(ox+p.x*s,oy+p.y*s):ctx.moveTo(ox+p.x*s,oy+p.y*s)});ctx.stroke();
+  }
+  ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(ox+car.x*s,oy+car.y*s,s*.42,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox+car.x*s,oy+car.y*s);
+  ctx.lineTo(ox+car.x*s+Math.cos(car.dir)*s,oy+car.y*s+Math.sin(car.dir)*s);ctx.stroke();
+}
+function drawCityMaze(){
+  const c=$('#mazeCanvas'),ctx=c.getContext('2d');
+  const s=c.width/COLS;
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle='#3a4a58';ctx.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const v=grid[y][x],px=x*s,py=y*s;
+    if(v===1) drawBuilding(ctx,px,py,s,x,y);
+    else if(v===3) drawCone(ctx,px,py,s);
+    else if(v===4) drawGoalCity(ctx,px,py,s);
+    else{
+      drawRoad(ctx,px,py,s,x,y);
+      if(v===2) drawCoin(ctx,px+s/2,py+s/2,s*.3,(x*.7+y*1.3));
+    }
+  }
+  drawHome(ctx,0,0,s);
+  // 轨迹
+  if(trail.length>1){
+    ctx.strokeStyle='rgba(0,225,255,.4)';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();
+    trail.forEach((p,i)=>{i?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s)});ctx.stroke();
+  }
+  particles.forEach(p=>{
+    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x*s,p.y*s,p.r,0,7);ctx.fill();ctx.globalAlpha=1;
+  });
+  const cx=car.x*s, cy=car.y*s;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(car.dir);
+  ctx.shadowColor=car.color;ctx.shadowBlur=16;
+  ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(0,0,s*.36,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(s*.34,0);ctx.lineTo(-s*.1,-s*.18);ctx.lineTo(-s*.1,s*.18);ctx.fill();
+  ctx.restore();
+  ctx.font=`${s*.45}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(car.emoji,cx,cy-s*.05);
+}
+function drawMini(){
+  if(mapTheme==='city'){drawCityMini();return}
+  const c=$('#miniMap'), ctx=c.getContext('2d');
+  const s=Math.min(c.width/COLS,c.height/ROWS);
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle='#eaf4ff';ctx.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const v=grid[y][x];
+    if(v===1){ctx.fillStyle='#4a86c8';ctx.fillRect(x*s,y*s,s,s)}
+    else if(v===2){drawCoin(ctx,(x+.5)*s,(y+.5)*s,s*.36,(x*0.7+y*1.3))}
+    else if(v===3){ctx.fillStyle='#e74c3c';ctx.fillRect(x*s+2,y*s+2,s-4,s-4)}
+    else if(v===4){ctx.fillStyle='#00c487';ctx.fillRect(x*s,y*s,s,s)}
+  }
+  // 行驶轨迹
+  if(trail.length>1){
+    ctx.strokeStyle='rgba(0,180,255,.6)';ctx.lineWidth=Math.max(2,s*.16);ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.beginPath();trail.forEach((p,i)=>{i?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s)});ctx.stroke();
+  }
+  // 小车
+  ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(car.x*s,car.y*s,s*.42,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(car.x*s,car.y*s);
+  ctx.lineTo(car.x*s+Math.cos(car.dir)*s,car.y*s+Math.sin(car.dir)*s);ctx.stroke();
+}
+function drawMaze(){
+  if(mapTheme==='city'){drawCityMaze();return}
+  const c=$('#mazeCanvas'), ctx=c.getContext('2d');
+  const s=c.width/COLS;
+  ctx.clearRect(0,0,c.width,c.height);
+  // 背景
+  ctx.fillStyle='#0d2742';ctx.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const v=grid[y][x], px=x*s, py=y*s;
+    if(v===1){
+      const grd=ctx.createLinearGradient(px,py,px,py+s);
+      grd.addColorStop(0,'#5aa0e6');grd.addColorStop(1,'#2f6fb5');
+      ctx.fillStyle=grd;ctx.fillRect(px+1,py+1,s-2,s-2);
+      ctx.strokeStyle='rgba(255,255,255,.18)';ctx.strokeRect(px+1.5,py+1.5,s-3,s-3);
+    }else if(v===2){
+      drawCoin(ctx,px+s/2,py+s/2,s*.3,(x*0.7+y*1.3));
+    }else if(v===3){
+      ctx.save();ctx.shadowColor='#e74c3c';ctx.shadowBlur=10;
+      ctx.fillStyle='#e74c3c';ctx.beginPath();
+      ctx.moveTo(px+s/2,py+3);ctx.lineTo(px+s-3,py+s-3);ctx.lineTo(px+3,py+s-3);ctx.closePath();ctx.fill();ctx.restore();
+    }else if(v===4){
+      ctx.save();ctx.shadowColor='#00c487';ctx.shadowBlur=14;ctx.fillStyle='#00c487';
+      ctx.fillRect(px+s*.35,py+s*.2,3,s*.7);
+      ctx.beginPath();ctx.moveTo(px+s*.35+3,py+s*.2);ctx.lineTo(px+s*.8,py+s*.4);ctx.lineTo(px+s*.35+3,py+s*.6);ctx.fill();ctx.restore();
+    }else{
+      ctx.fillStyle='rgba(120,180,240,.05)';ctx.fillRect(px,py,s,s);
+    }
+  }
+  // 轨迹
+  if(trail.length>1){
+    ctx.strokeStyle='rgba(0,225,255,.35)';ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();
+    trail.forEach((p,i)=>{i?ctx.lineTo(p.x*s,p.y*s):ctx.moveTo(p.x*s,p.y*s)});ctx.stroke();
+  }
+  // 粒子
+  particles.forEach(p=>{
+    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x*s,p.y*s,p.r,0,7);ctx.fill();ctx.globalAlpha=1;
+  });
+  // 小车
+  const cx=car.x*s, cy=car.y*s;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(car.dir);
+  ctx.shadowColor=car.color;ctx.shadowBlur=16;
+  ctx.fillStyle=car.color;ctx.beginPath();ctx.arc(0,0,s*.36,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(s*.34,0);ctx.lineTo(-s*.1,-s*.18);ctx.lineTo(-s*.1,s*.18);ctx.fill();
+  ctx.restore();
+  ctx.font=`${s*.45}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(car.emoji,cx,cy-s*.05);
+}
+
+/* ---------- 射线投射 ---------- */
+function castRay(angle){
+  const dx=Math.cos(angle),dy=Math.sin(angle);
+  let mapX=Math.floor(car.x),mapY=Math.floor(car.y);
+  const ddx=Math.abs(1/(dx||1e-9)),ddy=Math.abs(1/(dy||1e-9));
+  const stepX=dx<0?-1:1,stepY=dy<0?-1:1;
+  let sideX=dx<0?(car.x-mapX)*ddx:(mapX+1-car.x)*ddx;
+  let sideY=dy<0?(car.y-mapY)*ddy:(mapY+1-car.y)*ddy;
+  let hit=0,side=0,type=0,steps=0;
+  while(!hit && steps++<80){
+    if(sideX<sideY){sideX+=ddx;mapX+=stepX;side=0}else{sideY+=ddy;mapY+=stepY;side=1}
+    if(mapX<0||mapY<0||mapX>=COLS||mapY>=ROWS){hit=1;type=1;break}
+    const v=grid[mapY][mapX];
+    if(v===1||v===2||v===3||v===4){hit=1;type=v}
+  }
+  const dist=Math.max(0.05,side===0?sideX-ddx:sideY-ddy);
+  return {dist,type,side};
+}
+function objName(t){return mapTheme==='city'?{0:'道路',1:'建筑',2:'金币',3:'路障',4:'野餐点'}[t]:{0:'空地',1:'墙壁',2:'金币',3:'障碍',4:'终点'}[t]}
+function objClass(t){return {0:'obj-empty',1:'obj-wall',2:'obj-coin',3:'obj-obstacle',4:'obj-goal'}[t]}
+function renderView(){
+  const c=$('#viewCanvas'),ctx=c.getContext('2d'),W=c.width,H=c.height;
+  // 天花板 / 地面
+  let sky=ctx.createLinearGradient(0,0,0,H/2);sky.addColorStop(0,'#0a1c30');sky.addColorStop(1,'#163c5e');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H/2);
+  let floor=ctx.createLinearGradient(0,H/2,0,H);floor.addColorStop(0,'#1d4b70');floor.addColorStop(1,'#0a1c30');
+  ctx.fillStyle=floor;ctx.fillRect(0,H/2,W,H/2);
+  const fov=Math.PI/2.6;
+  const coinCols=[];
+  for(let i=0;i<W;i++){
+    const cam=2*i/W-1;
+    const r=castRay(car.dir+cam*fov/2);
+    const lineH=Math.min(H*1.8,H/r.dist);
+    const y0=(H-lineH)/2;
+    let col;
+    if(r.type===1) col=r.side?[45,110,175]:[70,145,215];
+    else if(r.type===2) col=[190,140,45];   // 金币格柔和金棕背景，金币本身画成圆形贴图
+    else if(r.type===3) col=[231,76,60];
+    else if(r.type===4) col=[0,196,135];
+    else col=[40,90,130];
+    const shade=Math.max(.25,1-r.dist/14)*(r.side?.8:1);
+    ctx.fillStyle=`rgb(${col.map(v=>Math.round(v*shade)).join(',')})`;
+    ctx.fillRect(i,y0,1,lineH);
+    if(r.type===1||r.type===3){
+      ctx.fillStyle=`rgba(255,255,255,${.12*shade})`;ctx.fillRect(i,y0,1,2);
+    }
+    if(r.type===2){
+      coinCols.push({i,dist:r.dist});
+    }
+    if(r.type===4){
+      ctx.fillStyle=`rgba(180,255,220,${.8*shade})`;
+      ctx.fillRect(i,H/2-lineH*.18,1,lineH*.36);
+    }
+  }
+  // 把连续的金币命中列合成一枚立体金币贴图（距离越近越大）
+  if(coinCols.length){
+    let segs=[],cur=[coinCols[0]];
+    for(let k=1;k<coinCols.length;k++){
+      if(coinCols[k].i===coinCols[k-1].i+1) cur.push(coinCols[k]);
+      else{segs.push(cur);cur=[coinCols[k]]}
+    }
+    segs.push(cur);
+    for(const seg of segs){
+      const mid=seg[Math.floor(seg.length/2)];
+      const dist=seg.reduce((a,b)=>a+b.dist,0)/seg.length;
+      const cr=Math.max(7,Math.min(H*.28,H*.45/dist));
+      drawCoin(ctx,mid.i,H/2,cr,0);
+    }
+  }
+  // 传感器面板
+  const front=castRay(car.dir);
+  const left=castRay(car.dir-Math.PI/2),right=castRay(car.dir+Math.PI/2);
+  const rows=[
+    ['◀ 左',left.type,left.dist],['▲ 前',front.type,front.dist],['▶ 右',right.type,right.dist]
+  ];
+  $('#sensorList').innerHTML=rows.map(([d,t,dist])=>
+    `<div class="sensor-row"><span class="dir">${d}</span><span class="obj ${objClass(t)}">${objName(t)}</span><span class="dist">${dist.toFixed(1)} 格</span></div>`).join('');
+}
+function updateProgress(){
+  if(finished){$('#progressBar').style.width='100%';return}
+  const coinP=totalCoins?coinsGot/totalCoins:0;
+  const d0=Math.abs(1.5-goal.x)+Math.abs(1.5-goal.y);
+  const d1=Math.abs(car.x-goal.x)+Math.abs(car.y-goal.y);
+  const distP=d0>0?Math.max(0,Math.min(1,1-d1/d0)):0;
+  $('#progressBar').style.width=Math.min(100,Math.round(coinP*60+distP*40))+'%';
+}
+function drawAll(){drawMini();drawMaze();renderView();updateProgress()}
+// 动画循环：驱动金币浮动与粒子效果（仅重绘当前可见的地图）
+function animLoop(ts){
+  animTime=ts/1000;
+  const dt=Math.min(0.05,(ts-lastFrame)/1000)||0;lastFrame=ts;
+  // 粒子物理按时间推进
+  particles.forEach(p=>{p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.life-=dt*1.8});
+  particles=particles.filter(p=>p.life>0);
+  const editorOn=$('#editor-view').classList.contains('active');
+  if(editorOn)drawMini();else drawMaze();
+  if(previewMode)syncPreviewStats();
+  requestAnimationFrame(animLoop);
+}
+
+function addParticles(x,y,color,n=14){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2;particles.push({x,y,vx:Math.cos(a)*.03,vy:Math.sin(a)*.03,r:1+Math.random()*2.5,color,life:1})}
+}
+
+/* ---------- 音效 ---------- */
+let actx=null;
+function beep(kind){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.connect(g);g.connect(actx.destination);
+    const now=actx.currentTime;
+    if(kind==='coin'){o.type='sine';o.frequency.setValueAtTime(880,now);o.frequency.exponentialRampToValueAtTime(1320,now+.12);
+      g.gain.setValueAtTime(.16,now);g.gain.exponentialRampToValueAtTime(.001,now+.22);o.start(now);o.stop(now+.23)}
+    else if(kind==='hit'){o.type='sawtooth';o.frequency.setValueAtTime(180,now);o.frequency.exponentialRampToValueAtTime(60,now+.18);
+      g.gain.setValueAtTime(.14,now);g.gain.exponentialRampToValueAtTime(.001,now+.3);o.start(now);o.stop(now+.31)}
+    else if(kind==='win'){[523,659,784,1046].forEach((f,i)=>{const oo=actx.createOscillator(),gg=actx.createGain();oo.connect(gg);gg.connect(actx.destination);oo.frequency.value=f;gg.gain.setValueAtTime(.001,now+i*.12);gg.gain.linearRampToValueAtTime(.15,now+i*.12+.03);gg.gain.exponentialRampToValueAtTime(.001,now+i*.12+.4);oo.start(now+i*.12);oo.stop(now+i*.12+.42)})}
+    else{o.type='triangle';o.frequency.value=560;g.gain.setValueAtTime(.1,now);g.gain.exponentialRampToValueAtTime(.001,now+.12);o.start(now);o.stop(now+.13)}
+  }catch(e){}
+}
+
+/* ---------- 移动与碰撞 ---------- */
+const speedCfg={1:{stepMs:26,gap:240},2:{stepMs:18,gap:170},3:{stepMs:12,gap:110},4:{stepMs:8,gap:70},5:{stepMs:4,gap:35}};
+// 逻辑时间：按当前速度档的标称耗时累计，不受 setTimeout 抖动与绘制开销影响，同一程序每次用时完全一致
+function tickLogic(ms){
+  if(!running)return;
+  elapsed+=ms/1000;
+  $('#hudTime').textContent=elapsed.toFixed(1)+'s';
+  if(previewMode) syncPreviewStats();
+  if(elapsed>120 && running && !finished){
+    running=false;
+    lose('时间耗尽','小车未能在规定时间内抵达终点');
+  }
+}
+function isPassable(x,y){return grid[y]&&[0,2,4].includes(grid[y][x])}
+function cellAt(x,y){return grid[Math.floor(y)]?.[Math.floor(x)]}
+async function moveSteps(n,backward=false){
+  if(n<=0)return;
+  const cfg=speedCfg[+$('#speedRange').value];
+  let remaining=n;
+  let autoTurns=0; // 本次前进内自动转向次数，超过上限就停下，防止原地打转
+  while(remaining>0 && running && !finished){
+    // 方向必须在循环内实时计算：自动转向后 car.dir 会变
+    const dir=backward?car.dir+Math.PI:car.dir;
+    // 吸附到最近的 90° 轴向，并把垂直方向锁定在格中心，消除浮点累积误差（不再擦墙/落错格）
+    const av=dirVec(dir);
+    const dx=av.dx,dy=av.dy;
+    if(dx!==0) car.y=Math.floor(car.y)+0.5;
+    else car.x=Math.floor(car.x)+0.5;
+    const step=Math.min(.1,remaining);
+    const nx=car.x+dx*step,ny=car.y+dy*step;
+    const gx=Math.floor(nx),gy=Math.floor(ny);
+    if(!isPassable(gx,gy)){
+      const ht=(grid[gy]&&grid[gy][gx]===3)?3:1;
+      car.lastHit=ht; car.hitCount++; car.totalHits++;
+      score=Math.max(0,score-(ht===3?10:5));   // 撞障碍 -10、撞墙 -5，扣到 0 为止不出现负分
+      $('#hudScore').textContent=score;
+      toast(ht===3?'💥 撞到障碍 -10':'🧱 撞到墙壁 -5');
+      beep('hit');
+      // 碰撞自动处理：转向到可通行的方向后继续走，避免原地卡死
+      const autoEl=document.querySelector('#autoUnstuck');
+      const auto=autoEl?autoEl.checked:true;
+      if(auto && autoTurns<4){
+        const turned=await autoTurnToOpen();
+        if(turned){autoTurns++;car.lastHit=0;continue}
+      }
+      break;
+    }
+    car.x=nx;car.y=ny;remaining-=step;
+    car.lastHit=0; car.hitCount=0;
+    if(trail.length===0||Math.hypot(trail[trail.length-1].x-car.x,trail[trail.length-1].y-car.y)>.2) trail.push({x:car.x,y:car.y});
+    const v=grid[gy][gx];
+    if(v===2){
+      grid[gy][gx]=0;coinsGot++;score+=10;
+      $('#hudCoin').textContent=coinsGot;$('#hudScore').textContent=score;
+      addParticles(gx+.5,gy+.5,'#ffb52e');beep('coin');toast('💰 +10 积分！');
+      // 记忆探索模式：捡光全部金币即完成探索任务，直接结算
+      if(usedMemory && coinsGot>=totalCoins){win();return}
+    }
+    if(v===4){
+      // 记忆探索模式下，若还有金币没捡完，经过终点不结束，允许继续遍历
+      if(usedMemory && coinsGot<totalCoins){
+        if(!passGoalHinted){passGoalHinted=true;toast('⚑ 经过终点，还有 '+(totalCoins-coinsGot)+' 枚金币未收集，继续探索！')}
+      } else {win();return}
+    }
+    drawAll();await sleep(cfg.stepMs);
+    tickLogic(cfg.stepMs);
+  }
+  // 走完整数格后吸附到落点格中心，保证下一格判断与转向基准精确
+  if(remaining<=0){
+    car.x=Math.round(car.x-0.5)+0.5;
+    car.y=Math.round(car.y-0.5)+0.5;
+    drawAll();
+  }
+}
+async function turnBy(deg){
+  const cfg=speedCfg[+$('#speedRange').value];
+  const from=car.dir,target=car.dir+deg*Math.PI/180,steps=8;
+  for(let i=1;i<=steps;i++){
+    if(!running)break;
+    car.dir=from+(target-from)*i/steps;drawAll();await sleep(cfg.stepMs*1.6);
+    tickLogic(cfg.stepMs*1.6);
+  }
+  // 目标接近 90° 倍数时精确吸附，避免多次转向累积角度偏差
+  const snap=Math.round(target/(Math.PI/2))*(Math.PI/2);
+  if(Math.abs(target-snap)<0.02) car.dir=snap;
+}
+function senseFront(){
+  // 与 isOpenRel / dirVec 统一按轴向单格判定，不受微小角度偏差影响
+  const v=dirVec(car.dir);
+  return cellAtDir(v.dx,v.dy);
+}
+
+/* ---------- 感知与自动决策 ---------- */
+// 把任意角度吸附到最近的 90° 轴向，返回格子方向向量
+function dirVec(dir){
+  const a=Math.round(dir/(Math.PI/2))*(Math.PI/2);
+  return {dx:Math.round(Math.cos(a)),dy:Math.round(Math.sin(a))};
+}
+// 从当前格子沿(dx,dy)走一格的格子类型（越界视为墙）
+function cellAtDir(dx,dy){
+  const gx=Math.floor(car.x)+dx, gy=Math.floor(car.y)+dy;
+  if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return 1;
+  return grid[gy][gx];
+}
+function isOpenCell(t){return t===0||t===2||t===4}
+// 相对方向(offsetDeg: 0前 -90左 90右)是否为通路
+function isOpenRel(offsetDeg){
+  const v=dirVec(car.dir+offsetDeg*Math.PI/180);
+  return isOpenCell(cellAtDir(v.dx,v.dy));
+}
+// 碰撞类型：0 没撞 / 1 墙壁 / 3 障碍
+function hitType(){return car.lastHit||0}
+// 记忆类：某相对方向上的相邻格是否「可通行且没标记过」
+function isNewRel(offsetDeg){
+  const v=dirVec(car.dir+offsetDeg*Math.PI/180);
+  const gx=Math.floor(car.x)+v.dx, gy=Math.floor(car.y)+v.dy;
+  if(gx<0||gy<0||gx>=COLS||gy>=ROWS) return false;
+  if(!isOpenCell(grid[gy][gx])) return false;
+  return !visited.has(gx+','+gy);
+}
+function markHere(){
+  const gx=Math.floor(car.x),gy=Math.floor(car.y);
+  car.x=gx+0.5;car.y=gy+0.5;   // 吸附到格中心，消除转向累计的浮点误差
+  const k=gx+','+gy;
+  if(!visited.has(k)){
+    visited.add(k);
+    pathStack.push([gx,gy,Math.round(car.dir/(Math.PI/2))&3]); // 记录进入该格的方向
+    usedMemory=true;
+  }
+  drawAll();
+}
+function backtrackStep(){
+  if(pathStack.length<=1){toast('已经在起点啦，没有来路可退');return}
+  pathStack.pop();                       // 弹出当前格
+  const p=pathStack[pathStack.length-1]; // 父格
+  car.x=p[0]+0.5;car.y=p[1]+0.5;
+  car.dir=((p[2]+2)%4)*(Math.PI/2);      // 朝向回退方向
+  drawAll();
+}
+// 通用条件判定：供「如果…那么」积木调用，与其它 if 积木口径一致
+function testCond(k){
+  switch(k){
+    case 'wall': return [1,3].includes(senseFront());       // 前方墙或障碍
+    case 'obstacle': return senseFront()===3;               // 前方障碍
+    case 'coin': return senseFront()===2;                   // 前方金币
+    case 'goal': return senseFront()===4;                   // 前方终点
+    case 'path': return isOpenRel(0);                       // 前方通路
+    case 'leftOpen': return isOpenRel(-90);                 // 左边通路
+    case 'rightOpen': return isOpenRel(90);                 // 右边通路
+    case 'leftWall': return !isOpenRel(-90);                // 左边有墙
+    case 'rightWall': return !isOpenRel(90);                // 右边有墙
+    case 'hit': return hitType()===3;                       // 撞到障碍
+    case 'frontNew': return isNewRel(0);                    // 前方没来过
+    case 'rightNew': return isNewRel(90);                   // 右边没来过
+    case 'leftNew': return isNewRel(-90);                   // 左边没来过
+    case 'backNew': return isNewRel(180);                   // 后边没来过
+    case 'hereNew': return !visited.has(Math.floor(car.x)+','+Math.floor(car.y)); // 这里没来过
+    default: return false;
+  }
+}
+// 碰撞后自动脱困：优先右转、其次左转、最后掉头，转到第一个可通行方向
+async function autoTurnToOpen(){
+  for(const deg of [90,-90,180]){
+    if(isOpenRel(deg)){
+      await turnBy(deg);
+      toast(deg===180?'🔄 前方堵死，已掉头':deg===90?'↱ 撞到障碍，已右转绕行':'↰ 撞到障碍，已左转绕行');
+      return true;
+    }
+  }
+  return false;
+}
+// 角度差归一化到 -PI..PI
+function normDiff(d){
+  while(d>Math.PI)d-=2*Math.PI;
+  while(d<-Math.PI)d+=2*Math.PI;
+  return d;
+}
+// BFS 找从当前格子到最近目标格(2金币/4终点)的格子路径
+function bfsPath(targetType){
+  const sx=Math.floor(car.x),sy=Math.floor(car.y);
+  const K=(x,y)=>x+','+y;
+  const q=[[sx,sy]],prev=new Map();prev.set(K(sx,sy),null);
+  let target=null;
+  while(q.length){
+    const [x,y]=q.shift();
+    if(grid[y][x]===targetType){target=[x,y];break}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;
+      if(!isOpenCell(grid[ny][nx]))continue;
+      const k=K(nx,ny);
+      if(prev.has(k))continue;
+      prev.set(k,[x,y]);q.push([nx,ny]);
+    }
+  }
+  if(!target)return null;
+  const path=[];let c=target;
+  while(c){path.unshift(c);c=prev.get(K(c[0],c[1]))}
+  return path;
+}
+// 沿 BFS 路径自动导航到目标
+async function autoNavigate(targetType){
+  const path=bfsPath(targetType);
+  if(!path||path.length<2){toast('没有找到通往目标的路径');return}
+  for(let i=1;i<path.length&&running&&!finished;i++){
+    const [px,py]=path[i-1],[nx,ny]=path[i];
+    const want=Math.atan2(ny-py,nx-px);
+    const diff=normDiff(want-car.dir);
+    if(Math.abs(diff)>0.01)await turnBy(diff*180/Math.PI);
+    await moveSteps(1);
+    // 吸附到格子中心，避免累计误差
+    car.x=nx+0.5;car.y=ny+0.5;drawAll();
+  }
+}
+// 智能避障前进：每步重新判断方向（朝终点走并绕开障碍），适合分步观察
+async function autoAvoid(steps){
+  for(let i=0;i<steps&&running&&!finished;i++){
+    const path=bfsPath(4);
+    if(!path||path.length<2){toast('前方无可用路径');break}
+    const [px,py]=path[0],[nx,ny]=path[1];
+    const want=Math.atan2(ny-py,nx-px);
+    const diff=normDiff(want-car.dir);
+    if(Math.abs(diff)>0.01)await turnBy(diff*180/Math.PI);
+    await moveSteps(1);
+    car.x=nx+0.5;car.y=ny+0.5;drawAll();
+    if(finished)break;
+  }
+}
+
+/* ---------- 解释器 ---------- */
+async function execList(list){
+  for(const b of list){
+    if(!running||finished)break;
+    highlight(b.id);
+    await execBlock(b);
+    tickLogic(speedCfg[+$('#speedRange').value].gap);
+    await sleep(speedCfg[+$('#speedRange').value].gap);
+  }
+}
+async function execBlock(b){
+  const p=b.params;
+  switch(b.type){
+    case 'move': await moveSteps(+p.n);break;
+    case 'back': await moveSteps(+p.n,true);break;
+    case 'turnL': await turnBy(-(+p.n));break;
+    case 'turnR': await turnBy(+p.n);break;
+    case 'goStart': car.x=1.5;car.y=1.5;trail=[];drawAll();break;
+    case 'avoid': await autoAvoid(+p.n);break;
+    case 'seekCoin': await autoNavigate(2);break;
+    case 'seekGoal': await autoNavigate(4);break;
+    case 'paint': car.color=p.c;drawAll();break;
+    case 'emoji': car.emoji=p.e;drawAll();break;
+    case 'beep': beep(p.s);break;
+    case 'wait': await sleep((+p.n)*700);tickLogic((+p.n)*700);break;
+    case 'stop': running=false;break;
+    case 'repeat': for(let i=0;i<+p.n && running && !finished;i++) await execList(b.children);break;
+    case 'ifWall': {const t=senseFront(); if(t===1||t===3) await execList(b.children);break;}
+    case 'ifCoin': if(senseFront()===2) await execList(b.children);break;
+    case 'ifGoal': if(senseFront()===4) await execList(b.children);break;
+    case 'ifLeftWall': if(!isOpenRel(-90)) await execList(b.children);break;
+    case 'ifRightWall': if(!isOpenRel(90)) await execList(b.children);break;
+    case 'ifLeftOpen': if(isOpenRel(-90)) await execList(b.children);break;
+    case 'ifRightOpen': if(isOpenRel(90)) await execList(b.children);break;
+    case 'ifPathAhead': if(isOpenRel(0)) await execList(b.children);break;
+    case 'ifHitObstacle': if(hitType()===3) await execList(b.children);break;
+    case 'ifCond': if(testCond(p.c)) await execList(b.children);break;
+    case 'ifElse': if(testCond(p.c)) await execList(b.children); else await execList(b.elseChildren);break;
+    case 'mark': markHere();break;
+    case 'backtrack': backtrackStep();break;
+    case 'unstuck': await autoTurnToOpen();break;
+  }
+}
+
+/* ---------- 编程页试运行调试（复用同一执行引擎，所见即所得） ---------- */
+// 把实时运行数据同步到编程页赛道预览下方的数据条
+function syncPreviewStats(){
+  $('#pvTime').textContent=elapsed.toFixed(1)+'s';
+  $('#pvScore').textContent=score;
+  $('#pvCoin').textContent=coinsGot;
+}
+function previewRestore(){
+  if(previewGridBak){ grid=previewGridBak.map(r=>r.slice()); previewGridBak=null; }
+}
+function finishPreview(){
+  clearInterval(timerId);
+  previewMode=false; running=false;
+  $('#previewBtn').textContent='▶ 试运行（在当前页看效果）';
+  $('#previewBtn').classList.remove('running');
+  document.querySelectorAll('.block.executing').forEach(e=>e.classList.remove('executing'));
+  previewRestore();
+  resetCar();  // 还原地图后重画
+}
+function stopPreview(){
+  if(!previewMode)return;
+  previewToken++;
+  finishPreview();
+  $('#previewStatus').textContent='已停止试运行';
+  $('#previewStatus').className='preview-status';
+}
+async function previewRun(){
+  if(running)return;
+  if(program.length===0){toast('请先搭建程序');return}
+  previewGridBak=grid.map(r=>r.slice());   // 备份地图，跑完还原金币
+  previewMode=true;
+  const myToken=++previewToken;
+  resetCar();
+  running=true; finished=false;
+  startTimer();
+  $('#previewBtn').textContent='■ 停止试运行';
+  $('#previewBtn').classList.add('running');
+  $('#previewStatus').textContent='试运行中… 高亮积木=当前执行，小车在上方赛道实时跑动';
+  $('#previewStatus').className='preview-status active';
+  beep();
+  await execList(program);
+  if(myToken!==previewToken)return;        // 已被手动停止
+  if(running && !finished){
+    running=false;
+    $('#previewStatus').textContent='程序已跑完，但小车没到终点（不影响正式赛道）';
+    $('#previewStatus').className='preview-status warn';
+  }
+  finishPreview();
+}
+
+/* ---------- 运行控制 ---------- */
+function startTimer(){
+  // 逻辑时间：由 tickLogic() 按执行动作累计，不读墙钟，同一程序每次用时完全一致
+  elapsed=0;
+  $('#hudTime').textContent='0.0s';
+  clearInterval(timerId);
+  timerId=null;
+}
+async function runProgram(){
+  if(program.length===0){toast('请先在编程界面搭建程序');return}
+  if(running)return;
+  $('#modalMask').classList.remove('show');
+  resetCar();
+  running=true;finished=false;
+  $('#runBtn').disabled=true;$('#runBtn').textContent='⏸ 运行中…';$('#runStatus').textContent='执行中';
+  startTimer();beep();
+  await execList(program);
+  if(running && !finished){
+    running=false;
+    $('#runStatus').textContent='程序结束 · 未抵达终点';
+    toast('程序执行完毕，小车未到达终点');
+  }
+  $('#runBtn').disabled=false;$('#runBtn').textContent='▶ 重新运行';
+  clearInterval(timerId);
+  // 运行结束后还原地图金币，避免下次跑时金币缺失（结算弹窗数据已定格）
+  if(initialGrid){grid=initialGrid.map(r=>r.slice());drawAll()}
+}
+function win(){
+  if(finished)return;
+  finished=true;running=false;clearInterval(timerId);
+  // 积分只来自金币(+10)与碰撞(-5/-10)，抵达终点不再额外加分
+  $('#progressBar').style.width='100%';
+  $('#runStatus').textContent='完成！';beep('win');
+  for(let i=0;i<4;i++) addParticles(goal.x+.5,goal.y+.5,['#ffb52e','#00e1ff','#00c487','#fff'][i],18);
+  drawAll();
+  const stars= (coinsGot>=totalCoins&&car.totalHits===0)?3:(coinsGot>=totalCoins/2&&car.totalHits<=3)?2:1;
+  $('#runBtn').disabled=false;$('#runBtn').textContent='▶ 重新运行';
+  if(previewMode){
+    $('#previewStatus').innerHTML='✅ 试运行抵达终点！用时 '+elapsed.toFixed(1)+'s · 积分 '+score+'（已自动还原赛道）';
+    $('#previewStatus').className='preview-status ok';
+  }else{
+    showModal('🏆 挑战成功！','金币 '+coinsGot+' 个 · 碰撞 '+car.totalHits+' 次 · 用时 '+elapsed.toFixed(1)+'s','★'.repeat(stars)+'☆'.repeat(3-stars),true);
+  }
+}
+function lose(title,desc){
+  finished=true;running=false;clearInterval(timerId);
+  $('#runBtn').disabled=false;$('#runBtn').textContent='▶ 重新运行';
+  if(previewMode){
+    $('#previewStatus').textContent='试运行：'+title+'（已自动还原赛道）';
+    $('#previewStatus').className='preview-status warn';
+  }else showModal(title,desc,'☆☆☆',false);
+}
+function showModal(title,desc,stars,canSubmit){
+  $('#modalTitle').textContent=title;$('#modalDesc').textContent=desc;$('#modalStars').textContent=stars;
+  $('#rTime').textContent=elapsed.toFixed(1)+'s';$('#rScore').textContent=score;$('#rCoin').textContent=coinsGot;
+  // 上榜区只在成功时出现，并重置状态
+  $('#scoreSubmit').style.display=canSubmit?'flex':'none';
+  $('#submitScoreBtn').disabled=false;
+  $('#submitMsg').textContent='';
+  try{$('#nicknameInput').value=localStorage.getItem('xunji_nickname')||''}catch(e){}
+  $('#modalMask').classList.add('show');
+}
+
+/* ---------- 排行榜：Netlify 共享榜 + localStorage 本地降级 ---------- */
+/* ================= 共享榜配置 =================
+   默认使用 Netlify 自带的 Netlify Blobs 数据库，无需注册任何第三方：
+   - 把整个项目（index.html + netlify/functions/leaderboard.mjs + package.json）
+     部署到 Netlify 后，本网页会自动调用 /.netlify/functions/leaderboard 读写全班共享榜，
+     这里不需要填任何东西。
+   - 本地双击打开、断网、或云端异常时，自动退回本地排行榜，成绩不丢。
+   如需改用 Supabase，把 mode 改成 'supabase' 并填 url、key 即可。
+========================================================== */
+const BOARD_CFG={
+  mode:'netlify',   // 'netlify'（默认）| 'supabase' | 'local'
+  api:'/.netlify/functions/leaderboard',
+  url:'',           // 仅 Supabase 模式需要
+  key:''
+};
+const cloudOn=()=>{
+  if(BOARD_CFG.mode==='netlify')return location.protocol==='http:'||location.protocol==='https:';
+  if(BOARD_CFG.mode==='supabase')return /^https?:\/\//.test(BOARD_CFG.url)&&BOARD_CFG.key.trim().length>20;
+  return false;
+};
+const LB_KEY='xunji_leaderboard', NK_KEY='xunji_nickname', ALL_KEY='__ALL__';
+let boardMode='local', cloudCache=null, boardLoading=false;
+function curLevelKey(){
+  const sel=$('#levelSelect'), v=+(sel?.value||0);
+  if(v===5)return '🎲随机地图';
+  const opt=sel?.options[sel.selectedIndex];
+  return (opt?.text||'').trim()||('关卡'+(v+1));
+}
+function loadBoard(){
+  try{const a=JSON.parse(localStorage.getItem(LB_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}
+}
+function saveBoard(arr){
+  try{localStorage.setItem(LB_KEY,JSON.stringify(arr))}catch(e){toast('保存失败，浏览器可能禁用了存储')}
+}
+// 兼容旧版本地榜的短标签（1 / 城3 / 随）
+const LEGACY_KEY={'1':'关卡 1 · 初出茅庐','2':'关卡 2 · 曲径通幽','3':'关卡 3 · 迷雾深林','城1':'城市 1 · 阳光街区','城2':'城市 2 · 繁华大道','随':'🎲随机地图'};
+function rowKey(r){const k=r.levelKey||r.level||'其他';return LEGACY_KEY[k]||k}
+function sortRows(arr){return arr.sort((a,b)=>b.score-a.score||a.time-b.time)}
+
+async function timedFetch(url,opt={}){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),6000);
+  try{return await fetch(url,Object.assign({},opt,{signal:ctrl.signal}))}
+  finally{clearTimeout(t)}
+}
+// 拉取全班共享榜（Netlify Function 或 Supabase，按积分降序、同分用时短优先）
+async function fetchCloudBoard(){
+  if(!cloudOn())return null;
+  try{
+    if(BOARD_CFG.mode==='netlify'){
+      const r=await timedFetch(BOARD_CFG.api,{cache:'no-store'});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const d=await r.json();
+      return Array.isArray(d.rows)?d.rows:null;
+    }
+    const q='/rest/v1/leaderboard?select=name,score,coins,time,hits,levelKey,level,date&order=score.desc,time.asc&limit=1000';
+    const r=await timedFetch(BOARD_CFG.url.replace(/\/$/,'')+q,{headers:{'apikey':BOARD_CFG.key,'Authorization':'Bearer '+BOARD_CFG.key}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    return Array.isArray(d)?d:null;
+  }catch(e){return null}
+}
+// 写入一条成绩到共享榜
+async function pushCloudRow(row){
+  if(!cloudOn())return false;
+  try{
+    if(BOARD_CFG.mode==='netlify'){
+      const r=await timedFetch(BOARD_CFG.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row)});
+      return r.ok;
+    }
+    const r=await timedFetch(BOARD_CFG.url.replace(/\/$/,'')+'/rest/v1/leaderboard',{
+      method:'POST',
+      headers:{'apikey':BOARD_CFG.key,'Authorization':'Bearer '+BOARD_CFG.key,'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify(row)
+    });
+    return r.ok;
+  }catch(e){return false}
+}
+async function refreshBoard(){
+  if(!cloudOn()){boardMode='local';cloudCache=null;renderBoard();return}
+  boardLoading=true;renderBoard();
+  const data=await fetchCloudBoard();
+  boardLoading=false;
+  if(data){boardMode='cloud';cloudCache=data}
+  else{boardMode='local';cloudCache=null}
+  renderBoard();
+}
+async function submitScore(){
+  let name=($('#nicknameInput').value||'').trim()||'匿名小车手';
+  if(name.length>12)name=name.slice(0,12);
+  try{localStorage.setItem(NK_KEY,name)}catch(e){}
+  const key=curLevelKey();
+  const row={name,score,coins:coinsGot,time:+elapsed.toFixed(1),hits:car.totalHits,levelKey:key,level:key,date:Date.now()};
+  // 先写本地保底，断网也不会丢成绩
+  const arr=loadBoard();arr.push(row);sortRows(arr);saveBoard(arr.slice(0,200));
+  $('#submitScoreBtn').disabled=true;
+  if(cloudOn()){
+    $('#submitMsg').textContent='⏳ 正在提交到全班共享榜…';
+    const ok=await pushCloudRow(row);
+    if(ok){
+      cloudCache=null;
+      $('#submitMsg').textContent='✅ 已上榜全班共享榜「'+key+'」！点右上角 🏆 查看';
+      toast('🏆 成绩已提交到全班共享榜');
+    }else{
+      $('#submitMsg').textContent='⚠️ 云端连接失败，成绩已暂存在本地榜';
+      toast('⚠️ 联网失败，成绩已存本地');
+    }
+  }else{
+    $('#submitMsg').textContent='✅ 已上榜「'+key+'」！点右上角 🏆 排行榜查看';
+    toast('🏆 成绩已提交到「'+key+'」排行榜');
+  }
+}
+function renderBoard(){
+  const modeEl=$('#boardMode');
+  if(!cloudOn()){modeEl.textContent='📱 本地排行榜（仅这台电脑可见）';modeEl.className='board-mode'}
+  else if(boardLoading){modeEl.textContent='🌐 正在连接全班共享榜…';modeEl.className='board-mode'}
+  else if(boardMode==='cloud'){modeEl.textContent='🌐 全班共享榜 · 所有人实时可见';modeEl.className='board-mode cloud'}
+  else{modeEl.textContent='⚠️ 暂时连不上云端，显示本地榜';modeEl.className='board-mode warn'}
+  // 共享榜禁止单人清空，避免误删全班成绩
+  $('#boardClear').style.display=(cloudOn()&&boardMode==='cloud')?'none':'';
+
+  const all=(boardMode==='cloud'&&cloudCache)?cloudCache:loadBoard();
+  const sel=$('#boardLevelFilter');
+  const keys=[curLevelKey()];
+  all.forEach(r=>{const k=rowKey(r);if(!keys.includes(k))keys.push(k)});
+  const cur=sel.value&&(sel.value===ALL_KEY||keys.includes(sel.value))?sel.value:keys[0];
+  let opts=keys.map(k=>{
+    const cnt=all.filter(r=>rowKey(r)===k).length;
+    return `<option value="${escapeHtml(k)}"${k===cur?' selected':''}>${escapeHtml(k)}（${cnt}条）</option>`;
+  }).join('');
+  opts+=`<option value="${ALL_KEY}"${cur===ALL_KEY?' selected':''}>全部地图</option>`;
+  sel.innerHTML=opts;
+  const arr=sortRows(all.filter(r=>cur===ALL_KEY||rowKey(r)===cur));
+  const box=$('#boardList');
+  if(!arr.length){box.innerHTML='<div class="board-empty">这张地图还没有成绩，快去赛道挑战并上榜吧！</div>';return}
+  box.innerHTML=arr.map((r,i)=>
+    `<div class="board-row ${i<3?'top'+(i+1):''}">
+       <span class="board-rank">${i+1}</span>
+       <span class="board-name">${escapeHtml(r.name)}</span>
+       <span class="board-meta">🪙${r.coins} · ⏱${r.time}s${r.hits!=null?' · 💥'+r.hits+'次':''}</span>
+       <span class="board-score">${r.score}</span>
+     </div>`).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('#boardBtn').onclick=()=>{$('#boardLevelFilter').value='';renderBoard();$('#boardMask').classList.add('show');refreshBoard()};
+$('#boardLevelFilter').onchange=renderBoard;
+$('#boardRefresh').onclick=()=>refreshBoard();
+$('#boardClose').onclick=()=>$('#boardMask').classList.remove('show');
+$('#boardClear').onclick=()=>{
+  const key=$('#boardLevelFilter').value||ALL_KEY;
+  const label=key===ALL_KEY?'全部地图':key;
+  if(!confirm('确定清空「'+label+'」的排行榜记录吗？此操作不可恢复。'))return;
+  saveBoard(key===ALL_KEY?[]:loadBoard().filter(r=>rowKey(r)!==key));
+  renderBoard();toast('已清空「'+label+'」排行榜');
+};
+$('#submitScoreBtn').onclick=submitScore;
+
+/* ---------- 提示 ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1500);
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+function switchView(v){
+  if(previewMode && v!=='editor') stopPreview();
+  document.querySelectorAll('.view-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  $('#editor-view').classList.toggle('active',v==='editor');
+  $('#runner-view').classList.toggle('active',v==='runner');
+  if(v==='runner'){drawAll();$('#runStatus').textContent='就绪'}
+}
+document.querySelectorAll('.view-tabs button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+function genRandomLevel(){
+  const base=LEVELS[levelIdx]||LEVELS[0];
+  currentLevelCfg={...base,seed:Math.floor(Math.random()*1e9)};
+  $('#levelSelect').value='5';
+  $('#levelChip').textContent='随';
+  toast(base.theme==='city'?'已换一张随机城市地图':'已换一张随机迷宫');
+  buildLevel(currentLevelCfg);renderProgram();
+}
+$('#randomBtn').onclick=genRandomLevel;
+$('#levelSelect').onchange=e=>{
+  const v=+e.target.value;
+  if(v===5){genRandomLevel();return}
+  levelIdx=v;currentLevelCfg=LEVELS[v];
+  $('#levelChip').textContent=currentLevelCfg.theme==='city'?'城'+(v-2):v+1;
+  toast(currentLevelCfg.theme==='city'?('已切换到城市 '+(v-2)):('已切换到关卡 '+(v+1)));
+  buildLevel(currentLevelCfg);renderProgram();
+};
+$('#speedRange').oninput=()=>{};
+$('#saveBtn').onclick=()=>{
+  try{localStorage.setItem('xingtu_program',JSON.stringify(program));toast('✅ 编程已保存');beep()}catch(e){toast('保存失败')}
+};
+$('#loadBtn').onclick=()=>{
+  try{
+    const s=localStorage.getItem('xingtu_program');
+    if(!s){toast('暂无存档');return}
+    program=JSON.parse(s);uid=Math.max(0,...flattenIds(program))+1;renderProgram();toast('已载入存档');
+  }catch(e){toast('存档读取失败')}
+};
+function flattenIds(list){return list.flatMap(b=>[b.id,...childLists(b).flatMap(flattenIds)])}
+$('#clearBtn').onclick=()=>{program=[];renderProgram();toast('工作区已清空')};
+function buildDfsDemo(){
+  const B=(type,params)=>{const b=createBlock(type);if(params)Object.assign(b.params,params);return b};
+  const mv1=()=>B('move',{n:1});
+  // 栈式 DFS：每步优先走「前→右→左→后」中没来过的方向，四个方向都来过就「原路退回一格」
+  const ifBack=B('ifElse',{c:'backNew'});
+  ifBack.children=[B('turnL',{n:180}),mv1()];
+  ifBack.elseChildren=[B('backtrack')];
+  const ifLeft=B('ifElse',{c:'leftNew'});
+  ifLeft.children=[B('turnL',{n:90}),mv1()];
+  ifLeft.elseChildren=[ifBack];
+  const ifRight=B('ifElse',{c:'rightNew'});
+  ifRight.children=[B('turnR',{n:90}),mv1()];
+  ifRight.elseChildren=[ifLeft];
+  const ifFront=B('ifElse',{c:'frontNew'});
+  ifFront.children=[mv1()];
+  ifFront.elseChildren=[ifRight];
+  const rep=B('repeat',{n:600});
+  rep.children=[B('mark'),ifFront];
+  return [B('paint',{c:'#a55eea'}),rep];
+}
+let demoMode=0;
+$('#demoBtn').onclick=()=>{
+  demoMode=(demoMode+1)%4;
+  if(demoMode===0){
+    // 示例1：自动驶向终点（内置 BFS 寻路，自动判断每个路口该左转还是右转）
+    program=[createBlock('seekGoal')];
+    toast('示例 1/4：🎯 自动驶向终点，小车自己认路');
+  }else if(demoMode===1){
+    // 示例2：智能避障前进（每步重新判断方向，绕开障碍）
+    const av=createBlock('avoid');av.params.n=200;
+    program=[createBlock('paint'),av];
+    toast('示例 2/4：🧭 智能避障前进，边走边判断');
+  }else if(demoMode===2){
+    // 示例3：手写条件判断的正确结构示范
+    const rep=createBlock('repeat');rep.params.n=120;
+    const ig=createBlock('ifGoal');ig.children=[createBlock('stop')];
+    const iw=createBlock('ifWall');
+    const mv=createBlock('move');mv.params.n=1;
+    rep.children=[ig,iw,mv];
+    program=[createBlock('paint'),rep];
+    toast('示例 3/4：✍️ 手写判断结构（判断在循环内，注意仍需完善逻辑）');
+  }else{
+    // 示例4：手写记忆 DFS 遍历，靠「标记这里 + 如果否则」捡光所有金币
+    program=buildDfsDemo();
+    toast('示例 4/4：📍 手写 DFS 遍历示范，靠记忆捡光所有金币拿三星！');
+  }
+  renderProgram();
+};
+$('#gotoRunBtn').onclick=()=>{
+  localStorage.setItem('xingtu_program',JSON.stringify(program));
+  resetCar();   // 进入赛道前还原满金币地图
+  switchView('runner');toast('编程已保存，开始挑战吧！');
+};
+$('#previewBtn').onclick=()=>{previewMode?stopPreview():previewRun()};
+$('#runBtn').onclick=runProgram;
+$('#resetBtn').onclick=()=>{running=false;clearInterval(timerId);$('#modalMask').classList.remove('show');resetCar();$('#runBtn').disabled=false;$('#runBtn').textContent='▶ 运行程序';toast('小车已重置')};
+$('#backEditBtn').onclick=()=>{running=false;clearInterval(timerId);switchView('editor')};
+$('#modalAgain').onclick=()=>{$('#modalMask').classList.remove('show');runProgram()};
+$('#modalBack').onclick=()=>{$('#modalMask').classList.remove('show');switchView('editor')};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.code==='Space' && $('#runner-view').classList.contains('active')){
+    e.preventDefault();if(!running)runProgram();
+  }
+  if(e.key==='Escape'){$('#modalMask').classList.remove('show');$('#boardMask').classList.remove('show')}
+});
+
+/* =========================================================
+   新手引导 · 分步气泡
+   ========================================================= */
+const TOUR_STEPS=[
+  {sel:'.topbar',        view:'editor', place:'below', title:'👋 欢迎来到寻迹小车',
+   desc:'这是一个图形化编程实验室：像搭积木一样给小车下指令，让它收集金币、避开障碍、开到终点。我将用几步带你认识整个界面。'},
+  {sel:'.view-tabs',     view:'editor', place:'below', title:'① 两个页面来回切换',
+   desc:'顶部这两个标签：<b>编程实验室</b>用来搭程序，<b>赛道运行</b>看小车实际跑。搭好程序后点「保存并前往赛道」就能一键过去。'},
+  {sel:'#levelSelect',   view:'editor', place:'below', title:'② 选择关卡地图',
+   desc:'这里切换关卡：有迷宫赛道、城市交通道路，还有 🎲随机地图。右侧滑杆可以调节小车运行速度。'},
+  {sel:'.palette',       view:'editor', place:'right', title:'③ 积木箱 · 指令都在这里',
+   desc:'左边按颜色分成<b>运动 / 外观 / 声音 / 控制 / 侦测</b>五类。点分类标签切换，点一下积木或把它拖进中间工作区，就能把指令加进程序。'},
+  {sel:'.workspace',     view:'editor', place:'right', title:'④ 程序工作区 · 在这里搭建',
+   desc:'把积木拖到这里从上往下排列，小车会按顺序执行。<b>重复执行、如果…那么…否则</b>这类积木可以把别的积木套在它里面。想自己写代码捡光全部金币？配合 <b>📍标记这里</b> 和「没来过」条件就能搭出 DFS 遍历，点「示例」可看完整示范。点积木上的 ✕ 删除，程序会自动存到本机。'},
+  {sel:'#previewBtn',    view:'editor', place:'left',  title:'⑤ 边搭边看 · 试运行调试',
+   desc:'不用跑到赛道页！点 <b>▶ 试运行</b>，小车会立刻在上方赛道预览里按你的程序跑，正在执行的积木会高亮。跑完自动还原赛道，你可以反复调试。'},
+  {sel:'.save-panel',    view:'editor', place:'left',  title:'⑥ 写好就出发',
+   desc:'这一栏会给程序「体检」提醒。写完后点 <b>💾 保存编程</b> 存档，再点 <b>保存并前往赛道</b> 去正式挑战。'},
+  {sel:'#mazeCanvas',    view:'runner', place:'above', title:'⑦ 赛道地图 · 小车出发',
+   desc:'这是小车要跑的赛道：<b style="color:#e89500">金币</b>收集加分、<b style="color:#e74c3c">障碍/建筑</b>要避开、<b style="color:#00c487">终点</b>是目标。上方实时显示用时、积分和金币。'},
+  {sel:'.runner-controls',view:'runner', place:'above', title:'⑧ 运行与控制',
+   desc:'点 <b>▶ 运行程序</b> 让小车按你搭的程序开跑（空格键也行）。吃金币 <b style="color:#e89500">+10</b>，撞墙 <b style="color:#e74c3c">-5</b>、撞障碍 <b style="color:#e74c3c">-10</b>；抵达终点不加分。<b>用「📍标记这里」写遍历程序时，捡光全部金币即可通关</b>，零碰撞拿三星。想省心可勾选 <b>🛡 碰撞自动处理</b>。'},
+  {sel:'.view-panel',    view:'runner', place:'left',  title:'⑨ 车载视角 · 实时路况',
+   desc:'右侧模拟小车的第一视角，下方传感器显示<b>左 / 前 / 右</b>三个方向的物体和距离——写「如果前方有墙」这类判断时可以参考它。'},
+  {sel:'#boardBtn',      view:'runner', place:'below', title:'⑩ 积分排行榜 · 争第一',
+   desc:'成功抵达终点后填昵称提交成绩。排行榜<b>按地图分开</b>，积分高的排前面，同分则用时短的靠前。成绩保存在本机浏览器，刷新也不丢——和同学比一比吧！'},
+  {sel:'.topbar',        view:'editor', place:'below', title:'🎉 准备好了，开始创作吧！',
+   desc:'随时点右上角 <b>❔ 玩法引导</b> 可以重看这份说明。现在试试拖几块积木搭出你的第一个程序，把小车送到终点吧！'}
+];
+let tourIdx=0,tourOpen=false;
+function tourStart(){
+  tourOpen=true;tourIdx=0;
+  $('#tourMask').classList.add('show');
+  tourShow();
+}
+function tourEnd(){
+  tourOpen=false;
+  $('#tourMask').classList.remove('show');
+  try{localStorage.setItem('xingtu_tour_seen','1')}catch(e){}
+}
+function tourShow(){
+  const s=TOUR_STEPS[tourIdx];
+  if(s.view) switchView(s.view);
+  // 等视图切换渲染完成后再量取位置
+  requestAnimationFrame(()=>requestAnimationFrame(tourPlace));
+  $('#tourStep').textContent=`第 ${tourIdx+1} / ${TOUR_STEPS.length} 步`;
+  $('#tourTitle').textContent=s.title;
+  $('#tourDesc').innerHTML=s.desc;
+  $('#tourDots').innerHTML=TOUR_STEPS.map((_,i)=>`<i class="${i===tourIdx?'on':''}"></i>`).join('');
+  $('#tourPrev').style.visibility=tourIdx===0?'hidden':'visible';
+  $('#tourNext').textContent=tourIdx===TOUR_STEPS.length-1?'完成 ✓':'下一步 →';
+}
+function tourPlace(){
+  if(!tourOpen)return;
+  const s=TOUR_STEPS[tourIdx];
+  const el=document.querySelector(s.sel);
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  const hole=$('#tourHole');
+  hole.style.left=Math.max(2,r.left-5)+'px';
+  hole.style.top=Math.max(2,r.top-5)+'px';
+  hole.style.width=(r.width+10)+'px';
+  hole.style.height=(r.height+10)+'px';
+  // 先放到可见位置测量尺寸
+  const pop=$('#tourPop');
+  pop.style.left='0px';pop.style.top='0px';
+  const pw=pop.offsetWidth,ph=pop.offsetHeight,gap=14,vw=innerWidth,vh=innerHeight;
+  let left,top;
+  switch(s.place){
+    case 'right': left=r.right+gap; top=r.top+r.height/2-ph/2; break;
+    case 'left':  left=r.left-pw-gap; top=r.top+r.height/2-ph/2; break;
+    case 'above': left=r.left+r.width/2-pw/2; top=r.top-ph-gap; break;
+    default:      left=r.left+r.width/2-pw/2; top=r.bottom+gap;
+  }
+  left=Math.max(10,Math.min(left,vw-pw-10));
+  top=Math.max(10,Math.min(top,vh-ph-10));
+  pop.style.left=left+'px';pop.style.top=top+'px';
+}
+$('#tourNext').onclick=()=>{if(tourIdx<TOUR_STEPS.length-1){tourIdx++;tourShow()}else tourEnd()};
+$('#tourPrev').onclick=()=>{if(tourIdx>0){tourIdx--;tourShow()}};
+$('#tourSkip').onclick=tourEnd;
+$('#helpBtn').onclick=tourStart;
+window.addEventListener('resize',()=>{if(tourOpen)tourPlace()});
+
+/* ---------- 初始化 ---------- */
+renderCats();renderPalette();
+currentLevelCfg=LEVELS[0];
+buildLevel(currentLevelCfg);
+try{
+  const s=localStorage.getItem('xingtu_program');
+  if(s){program=JSON.parse(s);uid=Math.max(0,...flattenIds(program))+1;}
+}catch(e){}
+renderProgram();
+resetCar();
+requestAnimationFrame(animLoop);
+// 首次打开自动播放新手引导（看过一次后不再自动弹出）
+try{
+  if(!localStorage.getItem('xingtu_tour_seen')) setTimeout(tourStart,500);
+}catch(e){}
+</script>
+</body>
+</html>
